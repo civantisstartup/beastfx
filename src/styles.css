@@ -417,7 +417,6 @@
 .live-side { gap: clamp(28px, 3vw, 44px); }
 .facts { display: grid; grid-template-columns: repeat(2, minmax(0, max-content)); gap: 18px clamp(28px, 5vw, 72px); margin: 6px 0; }
 .facts > div { display: grid; gap: 2px; }
-.widget { display: block; width: 220px; height: 140px; border: 0; }
 @media (min-width: 900px) { .live { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); min-height: 100svh; align-content: center; } }
 /* On a phone a tap on a slit must change something visible: slits first, then the figures, then the bars */
 @media (max-width: 767px) {

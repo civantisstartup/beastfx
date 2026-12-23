@@ -4,7 +4,7 @@
 - [x] Part 2: candlesticks (the limit, one shot, eleven markets).
 - [x] Part 3: the phone. Checked in a 390 × 844 emulation only: a real phone still has to confirm sharpness, heat, tilt and vibration.
 - [x] Part 4: sound. Checked by measuring the audio in a test browser at 1440 × 900 and 390 × 844: nobody has listened to it yet, and the iPhone checks (one tap, back after switching apps) need a real iPhone.
-- [ ] Part 5: the best of the record. Waits for the client.
+- [x] Part 5: the best of the record. The second pass is complete; final walk done on four pages, two sizes, sound on, then calm, with no console error.
 
 # Phase 6
 
@@ -18,4 +18,3 @@
 - [ ] Measure the published site on a real mid-range phone and listen to audio on real devices. Local software-rendered checks are not a performance certification: CLS was 0, but one desktop run recorded a 654 ms long task.
 - [ ] Client: legal entity, address, legal text approval, final domain and analytics decision. Existing published visit recording has not been changed.
 - [ ] Client: confirm AI wording, pattern counts, version 3.1, ownership of all nine accounts and broker/affiliate choices, as listed in the brief.
-- [ ] Verify the external MQL5 widget in the deployment environment; it previously returned 404 in sandbox checks.

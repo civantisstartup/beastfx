@@ -1,4 +1,4 @@
-import { accounts, asOf, isFresh, notice, robots } from "@/content/facts";
+import { accounts, bestMonthOf, notice, robots, strongest, winningMonthsOf, winRatioOf } from "@/content/facts";
 
 /** +55.55, −9.39, 0: the digits of facts, a real minus sign, nothing rounded. */
 export const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)}`;
@@ -27,9 +27,6 @@ export function barScale(values: number[]): BarScale {
   return { span, zero: (top + (span - used) / 2) / span, bars: values.map((value) => ({ value, up: value >= 0, size: Math.abs(value) / span })) };
 }
 
-/** Performance figures older than 14 days hide themselves. */
-export const figuresFresh = () => isFresh(asOf);
-
 /** The holiday notice removes itself after its date. */
 export const noticeShown = (now: number) => now <= Date.parse(`${notice.until}T23:59:59Z`);
 
@@ -41,8 +38,15 @@ export const wonOf = (a: AccountLike) => `${Math.round((a.trades * a.won) / 100)
 export const SORTS = ["age", "growth", "drawdown"] as const;
 export type Sort = (typeof SORTS)[number];
 
-/** Oldest first, highest growth first, or deepest drawdown first. */
-export function sortAccounts(list: AccountLike[], sort: Sort): AccountLike[] {
+/**
+ * Oldest first, highest growth first, or deepest drawdown first. Until the visitor chooses, the strongest account
+ * of each robot comes first, then the others by age.
+ */
+export function sortAccounts(list: AccountLike[], sort?: Sort): AccountLike[] {
+  if (!sort) {
+    const first = new Set(robots.map((r) => strongest(r.slug).id));
+    return [...list].sort((a, b) => Number(first.has(b.id)) - Number(first.has(a.id)) || a.first.localeCompare(b.first));
+  }
   const by: Record<Sort, (a: AccountLike, b: AccountLike) => number> = {
     age: (a, b) => a.first.localeCompare(b.first),
     growth: (a, b) => b.growth - a.growth,
@@ -53,3 +57,27 @@ export function sortAccounts(list: AccountLike[], sort: Sort): AccountLike[] {
 
 /** How many times larger the average win is than the average loss. */
 export const winToLoss = (a: AccountLike) => a.avgWin / Math.abs(a.avgLoss);
+
+/** One figure with the small line under it. */
+export type Figure = { label: string; value: string; under: string };
+
+/** "+72.09%", with "August 2026" under it. */
+export function bestMonthFigure(a: AccountLike): Figure {
+  const best = bestMonthOf(a);
+  return { label: "Best month", value: percent(best.value), under: best.name };
+}
+
+/**
+ * The fourth figure. A robot that wins most of its trades shows them: "83%", "103 of 124". Unstoppable Portfolio
+ * wins fewer than half and lives on the size of its wins: "1.5 times", "the average loss".
+ */
+export const fourthFigure = (a: AccountLike): Figure =>
+  a.robot === "unstoppable-portfolio"
+    ? { label: "Average win", value: `${winRatioOf(a)} times`, under: "the average loss" }
+    : { label: "Trades won", value: `${Math.round(a.won)}%`, under: wonOf(a) };
+
+/** "6 winning months out of 7." */
+export const winningMonths = (a: AccountLike) => {
+  const won = winningMonthsOf(a);
+  return `${won} winning month${won === 1 ? "" : "s"} out of ${a.months.length}.`;
+};

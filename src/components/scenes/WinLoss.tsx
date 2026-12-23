@@ -1,9 +1,8 @@
 import type { CSSProperties } from "react";
 
 import { RiskLine } from "@/components/frame/RiskLine";
-import { accounts, accountUrl, asOf, longDate, robots } from "@/content/facts";
+import { accounts, accountUrl, longDate, robots } from "@/content/facts";
 import { usd } from "@/lib/format";
-import { useFresh } from "@/lib/fresh";
 
 const mine = accounts.filter((a) => a.robot === "unstoppable-portfolio");
 const setup = robots[2].rows.find(([label]) => label === "Setup")?.[1];
@@ -11,7 +10,6 @@ const LENS = "M0 50 Q 25 0 50 50 Q 25 100 0 50 Z";
 
 /** /unstoppable-portfolio: for each account, average win and average loss as two lenses drawn to the same scale. */
 export function WinLoss() {
-  const fresh = useFresh();
   return (
     <>
       <section className="winloss gutter" aria-labelledby="winloss-title">
@@ -23,8 +21,6 @@ export function WinLoss() {
             const loss = Math.abs(a.avgLoss);
             return (
               <li key={a.id}>
-                {fresh ? (
-                  <>
                     <div className="winloss-pair" aria-hidden="true">
                       <svg viewBox="0 0 50 100" preserveAspectRatio="none" className="winloss-win" style={{ "--h": 1 } as CSSProperties}>
                         <path d={LENS} />
@@ -43,8 +39,6 @@ export function WinLoss() {
                         <dd className="t-data">{usd(loss)}</dd>
                       </div>
                     </dl>
-                  </>
-                ) : null}
                 <p className="t-small ash">
                   {a.name}.{" "}
                   <a className="link" href={accountUrl(a.id)} target="_blank" rel="noopener noreferrer">
@@ -55,15 +49,11 @@ export function WinLoss() {
             );
           })}
         </ul>
-        {fresh ? (
-          <>
             <p className="t-lead winloss-text">
               It wins fewer than half of its trades. It does not need more: so far, its average win is 1.5 to 2.3 times
               its average loss.
             </p>
-            <p className="t-small ash">Read on MQL5 on {longDate(asOf)}.</p>
-          </>
-        ) : null}
+            <p className="t-small ash">Read on MQL5 on {longDate(mine[0].read)}.</p>
         <RiskLine />
       </section>
       <section className="onechart gutter" aria-labelledby="onechart-title">

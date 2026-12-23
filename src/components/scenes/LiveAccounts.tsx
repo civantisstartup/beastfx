@@ -1,29 +1,32 @@
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { LiveWidget } from "@/components/frame/LiveWidget";
 import { MonthBars } from "@/components/frame/MonthBars";
 import { Quote } from "@/components/frame/Quote";
 import { RiskLine } from "@/components/frame/RiskLine";
 import { SlitPicker } from "@/components/frame/SlitPicker";
-import { accounts, accountUrl, asOf, featured, longDate, noteOf, sinceOf } from "@/content/facts";
-import { accountGroups, percent } from "@/lib/accounts";
+import { accountUrl, longDate, noteOf, robots, sinceOf, strongest } from "@/content/facts";
+import { bestMonthFigure, fourthFigure, percent } from "@/lib/accounts";
 import { robotOf, type RobotSlug, usd } from "@/lib/format";
-import { useFresh } from "@/lib/fresh";
 import { useMotionOff } from "@/lib/motion";
 
+const record = (
+  <Link to="/live" className="link">
+    All nine are on the record.
+  </Link>
+);
 
 /**
- * Chapter 7: the live accounts, one open at a time. Growth never stands without its drawdown.
- * "only" limits it to one robot's accounts, on that robot's page.
+ * Chapter 7: the strongest live account of each robot, one at a time. Growth never stands without its drawdown.
+ * The figures are a dated record. "only" shows one robot's account, without a picker, on that robot's page.
  */
 export function LiveAccounts({ only }: { only?: RobotSlug }) {
   const calm = useMotionOff();
-  const [id, setId] = useState(featured[only ?? "home"]);
-  const fresh = useFresh();
-  const GROUPS = accountGroups().filter((g) => g.accounts.length && (!only || g.robot.slug === only));
-  const account = accounts.find((a) => a.id === id) ?? accounts[0];
+  const [slug, setSlug] = useState<RobotSlug>(only ?? strongest().robot);
+  const account = strongest(slug);
   const robot = robotOf(account.robot);
   const note = noteOf(account);
+  const small = [bestMonthFigure(account), fourthFigure(account)];
 
   return (
     <>
@@ -33,57 +36,53 @@ export function LiveAccounts({ only }: { only?: RobotSlug }) {
             Your turn to watch.
           </h2>
           {only ? null : (
-            <p className="t-lead ash">
-              Nine live accounts, run with the developer’s own money and recorded by MQL5, trade by trade. Open any of
-              them.
-            </p>
+            <p className="t-lead ash">The strongest live account of each robot, recorded by MQL5, trade by trade. {record}</p>
           )}
           <div className="live-now" aria-live="polite">
             <p className="t-subtitle live-robot">{robot.name}</p>
             <p className="t-body">
               {account.name === account.broker ? account.broker : `${account.name}, ${account.broker}`}
             </p>
-            {fresh ? (
-              <dl className="facts">
-                <div>
-                  <dt className="t-small ash">Growth since {sinceOf(account)}</dt>
-                  <dd className="t-data">{percent(account.growth)}</dd>
+            <dl className="facts">
+              <div>
+                <dt className="t-small ash">Growth since {sinceOf(account)}</dt>
+                <dd className="t-data">{percent(account.growth)}</dd>
+              </div>
+              <div>
+                <dt className="t-small ash">Max drawdown</dt>
+                <dd className="t-data">{account.drawdown}%</dd>
+              </div>
+              {small.map((figure) => (
+                <div key={figure.label}>
+                  <dt className="t-small ash">{figure.label}</dt>
+                  <dd className="t-data">{figure.value}</dd>
+                  <dd className="t-small ash">{figure.under}</dd>
                 </div>
-                <div>
-                  <dt className="t-small ash">Max drawdown</dt>
-                  <dd className="t-data">{account.drawdown}%</dd>
-                </div>
-                <div>
-                  <dt className="t-small ash">Trades</dt>
-                  <dd className="t-data">{account.trades}</dd>
-                </div>
-                <div>
-                  <dt className="t-small ash">Started with</dt>
-                  <dd className="t-data">{usd(account.start)}</dd>
-                </div>
-              </dl>
-            ) : null}
+              ))}
+            </dl>
             <p className="t-small ash live-note">
               {note ? `${note} ` : ""}
-              {fresh ? `Read on MQL5 on ${longDate(asOf)}. ` : ""}
+              {account.trades} trades, started with {usd(account.start)}. Read on MQL5 on {longDate(account.read)}.{" "}
               <a className="link" href={accountUrl(account.id)} target="_blank" rel="noopener noreferrer">
                 Open the live account
               </a>
             </p>
-            <LiveWidget key={account.id} account={account} />
+            {only ? <p className="t-small ash">{record}</p> : null}
           </div>
         </div>
         <div className="live-side">
-          <SlitPicker
-            name={`live-account-${only ?? "home"}`}
-            legend="Live account"
-            groups={GROUPS.map((g) => g.accounts.map((a) => ({ value: String(a.id), label: "", hint: `${g.robot.name}, ${a.name}, ${a.broker}` })))}
-            captions={GROUPS.map((g) => g.robot.name)}
-            worlds={GROUPS.map((g) => g.robot.world)}
-            value={String(account.id)}
-            onChange={(v) => setId(Number(v))}
-          />
-          {fresh ? <MonthBars key={account.id} account={account} calm={calm} /> : null}
+          {only ? null : (
+            <SlitPicker
+              name="live-account"
+              legend="Live account"
+              groups={robots.map((r) => [{ value: r.slug, label: "", hint: r.name }])}
+              captions={robots.map((r) => r.name)}
+              worlds={robots.map((r) => r.world)}
+              value={slug}
+              onChange={(v) => setSlug(robotOf(v as RobotSlug).slug)}
+            />
+          )}
+          <MonthBars key={account.id} account={account} calm={calm} tally />
           <RiskLine />
         </div>
       </section>

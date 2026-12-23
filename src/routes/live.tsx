@@ -17,7 +17,8 @@ export const Route = createFileRoute("/live")({
   validateSearch: (search: Record<string, unknown>): { robot?: RobotSlug; sort?: Sort } => {
     const robot = SLUGS.find((s) => s === search["robot"]);
     const sort = SORTS.find((s) => s === search["sort"]);
-    return { ...(robot ? { robot } : {}), ...(sort && sort !== "age" ? { sort } : {}) };
+    // no sort until the visitor chooses one: the strongest account of each robot comes first
+    return { ...(robot ? { robot } : {}), ...(sort ? { sort } : {}) };
   },
   head: () => ({
     meta: [
@@ -41,7 +42,7 @@ function Page() {
   return (
     <LiveBoard
       robot={robot}
-      sort={sort ?? "age"}
+      sort={sort}
       onRobot={(next) =>
         void navigate({
           to: ".",
@@ -59,7 +60,7 @@ function Page() {
           to: ".",
           search: (prev) => ({
             ...(prev.robot ? { robot: prev.robot } : {}),
-            ...(next === "age" ? {} : { sort: next }),
+            sort: next,
           }),
           replace: true,
           resetScroll: false,

@@ -1,8 +1,6 @@
 // facts.ts: the single source of truth. Every number on the site comes from here.
 // Sources: MQL5 pages read on 22 December 2026 (evening), My AI Gold User Guide 3.00, developer review of 21 December 2026.
 export const asOf = "2026-12-22";
-/** Past 14 days a reading is stale: hide the figure and show "Open the live account on MQL5" instead. */
-export const isFresh = (date: string, days = 14) => (Date.now() - Date.parse(date)) / 864e5 <= days;
 
 export const links = {
   profile: "https://www.mql5.com/en/users/darksidefx",
@@ -65,26 +63,31 @@ export const robots = [
 export type Account = {
   id: number; robot: (typeof robots)[number]["slug"]; name: string; broker: string; server: string; start: number; balance: number; equity: number;
   growth: number; drawdown: number; trades: number; won: number; profitFactor: number | null; avgWin: number; avgLoss: number;
-  first: string; months: number[]; widget: string; note?: string;
+  first: string; months: number[]; read: string; note?: string;
 };
-/** months: monthly growth in %, oldest first, starting at `first`. widget: official MQL5 embed code. */
+/** months: monthly growth in %, oldest first, starting at `first`. read: the day these figures were read on MQL5. A fixed, dated record: nothing is loaded live. */
 export const accounts: Account[] = [
-  { id: 2390451, robot: "my-ai-gold", name: "Low risk", broker: "IC Markets", server: "ICMarketsSC-MT5-3", start: 10000, balance: 10812.29, equity: 10812.29, growth: 8.12, drawdown: 10.4, trades: 57, won: 73.68, profitFactor: 1.26, avgWin: 92.49, avgLoss: -204.83, first: "2026-09", months: [8.09, 6.09, 4.06, -9.39], widget: "7frr", note: "Original Logic until 17 December 2026, Updated Logic since." },
-  { id: 2397617, robot: "my-ai-gold", name: "High risk", broker: "Vantage", server: "VantageMarkets-Live 4", start: 300, balance: 425.24, equity: 425.24, growth: 41.75, drawdown: 32.6, trades: 53, won: 75.47, profitFactor: 1.24, avgWin: 16.41, avgLoss: -40.85, first: "2026-09", months: [0.66, 54.05, 26.91, -27.97], widget: "7frs", note: "Original Logic until 17 December 2026, Updated Logic since." },
-  { id: 2389616, robot: "my-ai-gold", name: "High risk, Original Logic", broker: "Weltrade", server: "Weltrade-Live", start: 300, balance: 1564.43, equity: 1095.75, growth: 421.48, drawdown: 76.3, trades: 149, won: 75.16, profitFactor: 1.09, avgWin: 142.19, avgLoss: -396.25, first: "2026-05", months: [30.04, 56.75, 69.77, 122.02, 89.39, 37.64, 5.45, -75.31], widget: "7frq" },
-  { id: 2404605, robot: "my-ai-gold", name: "Updated Logic", broker: "Weltrade", server: "Weltrade-Live", start: 5000, balance: 5000, equity: 5000, growth: 0, drawdown: 0, trades: 0, won: 0, profitFactor: null, avgWin: 0, avgLoss: 0, first: "2026-12", months: [], widget: "7frt", note: "Opened on 17 December 2026. No trade yet." },
-  { id: 2396871, robot: "the-invincible", name: "High risk", broker: "Weltrade", server: "Weltrade-Live", start: 300, balance: 821.79, equity: 821.79, growth: 173.93, drawdown: 41.6, trades: 124, won: 83.06, profitFactor: 1.39, avgWin: 18.06, avgLoss: -63.73, first: "2026-06", months: [6.96, 24.65, 72.09, 9.59, 31.68, -32.68, 22.91], widget: "7fru" },
-  { id: 2397761, robot: "the-invincible", name: "Conservative risk", broker: "IC Trading", server: "CapitalPointTrading-MT5-4", start: 2000, balance: 1709.83, equity: 1709.83, growth: -14.51, drawdown: 14.5, trades: 32, won: 65.62, profitFactor: 0.54, avgWin: 16.3, avgLoss: -57.5, first: "2026-11", months: [-3.49, -11.41], widget: "7frv" },
-  { id: 2385993, robot: "unstoppable-portfolio", name: "Fusion Markets", broker: "Fusion Markets", server: "FusionMarkets-Live", start: 421.48, balance: 651.8, equity: 651.02, growth: 55.55, drawdown: 15.4, trades: 672, won: 44.34, profitFactor: 1.2, avgWin: 4.68, avgLoss: -3.11, first: "2026-08", months: [17.19, 25.97, 15.26, 0.76, -9.28], widget: "7frw" },
-  { id: 2401030, robot: "unstoppable-portfolio", name: "IC Markets", broker: "IC Markets", server: "CapitalPointTrading-MT5-4", start: 5000, balance: 5214.79, equity: 5205.07, growth: 4.32, drawdown: 8.6, trades: 364, won: 35.16, profitFactor: 1.07, avgWin: 26.5, avgLoss: -13.47, first: "2026-10", months: [0.7, 9.88, -5.72], widget: "7frx" },
-  { id: 2401032, robot: "unstoppable-portfolio", name: "RoboForex", broker: "RoboForex", server: "RoboForex-ECN", start: 600, balance: 658.5, equity: 658.26, growth: 10.12, drawdown: 15.5, trades: 220, won: 32.72, profitFactor: 1.14, avgWin: 6.93, avgLoss: -2.96, first: "2026-10", months: [-2.18, 26.67, -11.13], widget: "7fry" },
+  { id: 2390451, robot: "my-ai-gold", name: "Low risk", broker: "IC Markets", server: "ICMarketsSC-MT5-3", start: 10000, balance: 10812.29, equity: 10812.29, growth: 8.12, drawdown: 10.4, trades: 57, won: 73.68, profitFactor: 1.26, avgWin: 92.49, avgLoss: -204.83, first: "2026-09", months: [8.09, 6.09, 4.06, -9.39], read: "2026-12-22", note: "Original Logic until 17 December 2026, Updated Logic since." },
+  { id: 2397617, robot: "my-ai-gold", name: "High risk", broker: "Vantage", server: "VantageMarkets-Live 4", start: 300, balance: 425.24, equity: 425.24, growth: 41.75, drawdown: 32.6, trades: 53, won: 75.47, profitFactor: 1.24, avgWin: 16.41, avgLoss: -40.85, first: "2026-09", months: [0.66, 54.05, 26.91, -27.97], read: "2026-12-22", note: "Original Logic until 17 December 2026, Updated Logic since." },
+  { id: 2389616, robot: "my-ai-gold", name: "High risk, Original Logic", broker: "Weltrade", server: "Weltrade-Live", start: 300, balance: 1564.43, equity: 1095.75, growth: 421.48, drawdown: 76.3, trades: 149, won: 75.16, profitFactor: 1.09, avgWin: 142.19, avgLoss: -396.25, first: "2026-05", months: [30.04, 56.75, 69.77, 122.02, 89.39, 37.64, 5.45, -75.31], read: "2026-12-22" },
+  { id: 2404605, robot: "my-ai-gold", name: "Updated Logic", broker: "Weltrade", server: "Weltrade-Live", start: 5000, balance: 5000, equity: 5000, growth: 0, drawdown: 0, trades: 0, won: 0, profitFactor: null, avgWin: 0, avgLoss: 0, first: "2026-12", months: [], read: "2026-12-22", note: "Opened on 17 December 2026. No trade yet." },
+  { id: 2396871, robot: "the-invincible", name: "High risk", broker: "Weltrade", server: "Weltrade-Live", start: 300, balance: 821.79, equity: 821.79, growth: 173.93, drawdown: 41.6, trades: 124, won: 83.06, profitFactor: 1.39, avgWin: 18.06, avgLoss: -63.73, first: "2026-06", months: [6.96, 24.65, 72.09, 9.59, 31.68, -32.68, 22.91], read: "2026-12-22" },
+  { id: 2397761, robot: "the-invincible", name: "Conservative risk", broker: "IC Trading", server: "CapitalPointTrading-MT5-4", start: 2000, balance: 1709.83, equity: 1709.83, growth: -14.51, drawdown: 14.5, trades: 32, won: 65.62, profitFactor: 0.54, avgWin: 16.3, avgLoss: -57.5, first: "2026-11", months: [-3.49, -11.41], read: "2026-12-22" },
+  { id: 2385993, robot: "unstoppable-portfolio", name: "Fusion Markets", broker: "Fusion Markets", server: "FusionMarkets-Live", start: 421.48, balance: 651.8, equity: 651.02, growth: 55.55, drawdown: 15.4, trades: 672, won: 44.34, profitFactor: 1.2, avgWin: 4.68, avgLoss: -3.11, first: "2026-08", months: [17.19, 25.97, 15.26, 0.76, -9.28], read: "2026-12-22" },
+  { id: 2401030, robot: "unstoppable-portfolio", name: "IC Markets", broker: "IC Markets", server: "CapitalPointTrading-MT5-4", start: 5000, balance: 5214.79, equity: 5205.07, growth: 4.32, drawdown: 8.6, trades: 364, won: 35.16, profitFactor: 1.07, avgWin: 26.5, avgLoss: -13.47, first: "2026-10", months: [0.7, 9.88, -5.72], read: "2026-12-22" },
+  { id: 2401032, robot: "unstoppable-portfolio", name: "RoboForex", broker: "RoboForex", server: "RoboForex-ECN", start: 600, balance: 658.5, equity: 658.26, growth: 10.12, drawdown: 15.5, trades: 220, won: 32.72, profitFactor: 1.14, avgWin: 6.93, avgLoss: -2.96, first: "2026-10", months: [-2.18, 26.67, -11.13], read: "2026-12-22" },
 ];
 export const accountUrl = (id: number) => `https://www.mql5.com/en/signals/${id}`;
-/** Official live widget, updated by MQL5. Fixed size 220 x 140. */
-export const widgetUrl = (code: string) => `https://www.mql5.com/en/signals/widget/signal/${code}?t=dark`;
-/** The account that is open when a section appears. Every other one is a click away. */
-export const featured: Record<"home" | Account["robot"], number> = { home: 2385993, "my-ai-gold": 2390451, "the-invincible": 2396871, "unstoppable-portfolio": 2385993 };
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** The account that stands for a robot, or for the whole site: the highest growth among those whose drawdown stayed under 50%. */
+export const strongest = (robot?: Account["robot"]) =>
+  accounts.filter((a) => a.trades > 0 && a.drawdown < 50 && (!robot || a.robot === robot)).reduce((x, y) => (y.growth > x.growth ? y : x));
+export function bestMonthOf(a: Account) {
+  const i = a.months.indexOf(Math.max(...a.months)), k = +a.first.slice(5) - 1 + i;
+  return { value: a.months[i], name: `${MONTHS[k % 12]} ${+a.first.slice(0, 4) + Math.floor(k / 12)}` };
+}
+export const winningMonthsOf = (a: Account) => a.months.filter((v) => v > 0).length;
+export const winRatioOf = (a: Account) => Math.round((a.avgWin / -a.avgLoss) * 10) / 10;
 export const monthsOf = (a: Account) => a.months.map((v, i) => ({ m: MONTHS[(+a.first.slice(5) - 1 + i) % 12].slice(0, 3), v }));
 export const sinceOf = (a: Account) => `${MONTHS[+a.first.slice(5) - 1]} ${a.first.slice(0, 4)}`;
 /** The account's own note, plus its real value when open trades change the picture. MQL5 growth only counts closed trades. */

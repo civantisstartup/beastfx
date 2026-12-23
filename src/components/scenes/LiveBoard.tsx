@@ -7,17 +7,15 @@ import { Slit } from "@/components/frame/Slit";
 import { asOf, longDate } from "@/content/facts";
 import { accountGroups, type Sort, sortAccounts, SORTS } from "@/lib/accounts";
 import type { RobotSlug } from "@/lib/format";
-import { useFresh } from "@/lib/fresh";
 import { useMotionOff } from "@/lib/motion";
 
 const SORT_NAMES: Record<Sort, string> = { age: "Age", growth: "Growth", drawdown: "Drawdown" };
 
-type Props = { robot: RobotSlug | undefined; sort: Sort; onRobot: (robot: RobotSlug | undefined) => void; onSort: (sort: Sort) => void };
+type Props = { robot: RobotSlug | undefined; sort: Sort | undefined; onRobot: (robot: RobotSlug | undefined) => void; onSort: (sort: Sort) => void };
 
 /** /live: one full-width row per account, grouped by robot in its world colour. */
 export function LiveBoard({ robot, sort, onRobot, onSort }: Props) {
   const calm = useMotionOff();
-  const fresh = useFresh();
   const groups = accountGroups();
   return (
     <>
@@ -56,7 +54,7 @@ export function LiveBoard({ robot, sort, onRobot, onSort }: Props) {
               </h2>
               <ul className="acct-list">
                 {sortAccounts(g.accounts, sort).map((a) => (
-                  <AccountRow key={a.id} account={a} fresh={fresh} calm={calm} />
+                  <AccountRow key={a.id} account={a} calm={calm} />
                 ))}
               </ul>
             </section>

@@ -1,14 +1,14 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 import { type Account, monthsOf } from "@/content/facts";
-import { barScale, signed } from "@/lib/accounts";
+import { barScale, signed, winningMonths } from "@/lib/accounts";
 import { play } from "@/lib/score";
 
 /**
  * The month bars. A gain is a lit bar in the world colour. A loss is an unlit bar hanging under the line:
- * no hover, no comment. An account with no trade yet is a single closed line of light.
+ * no hover, no comment. An account with no trade yet is a single closed line of light. "tally" adds how many months were won.
  */
-export function MonthBars({ account, calm }: { account: Account; calm: boolean }) {
+export function MonthBars({ account, calm, tally = false }: { account: Account; calm: boolean; tally?: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const [seen, setSeen] = useState(false);
   const months = monthsOf(account);
@@ -70,7 +70,7 @@ export function MonthBars({ account, calm }: { account: Account; calm: boolean }
           <li key={m + i}>{m}</li>
         ))}
       </ol>
-      <p className="t-small ash">Month by month, in %.</p>
+      <p className="t-small ash">Month by month, in %.{tally ? ` ${winningMonths(account)}` : ""}</p>
     </div>
   );
 }

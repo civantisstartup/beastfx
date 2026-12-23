@@ -5,7 +5,7 @@ import { TextPage } from "@/components/frame/TextPage";
 
 const title = "Privacy: Beast FX";
 const description =
-  "Privacy on the Beast FX website: browser preferences, external links and live data from MQL5, loaded only when you choose to load it.";
+  "Privacy on the Beast FX website: the two choices it keeps in your browser, and its links to MQL5, which open the MQL5 website and its own rules.";
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({
@@ -34,11 +34,11 @@ const SECTIONS = [
   },
   {
     title: "What this site keeps in your browser",
-    body: "One choice: motion on or off, when you use the switch in the footer. It stays in your browser.",
+    body: "Two choices: motion on or off, when you use the switch in the footer, and sound on or off, when you use the sound button. They stay in your browser.",
   },
   {
-    title: "Live data from MQL5",
-    body: "The live widget of an account loads from MQL5 only after you press “Load live data from MQL5”. Until then, MQL5 receives nothing from this site about you.",
+    title: "Links to MQL5",
+    body: "This site loads nothing from MQL5. Its links open the MQL5 website, which has its own rules.",
   },
   {
     title: "Hosting, logs and your rights",
