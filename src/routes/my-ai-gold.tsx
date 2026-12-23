@@ -38,8 +38,6 @@ function Page() {
     <RobotPage
       slug="my-ai-gold"
       intro={{
-        metalName: "My AI Gold",
-        phoneLines: ["My AI", "Gold"],
         hook: "Hunts one thing.",
         lead: "Gold, on the one-hour chart. Ten strategies, seven risk levels, and limits that you set.",
       }}

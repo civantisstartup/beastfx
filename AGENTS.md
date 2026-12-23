@@ -31,11 +31,7 @@ use the editor.
 
 # Beast FX: project rules
 
-The full client brief is in `docs/beast-fx-brief.md`. Read it before each phase (section 11 lists the phases). Sections 2 and 3 of the brief follow, word for word, and stay in force for every change.
-
-`noUncheckedIndexedAccess` is off in `tsconfig.json`: `src/content/facts.ts` is the client's file, kept character for character, and does not compile with it.
-
-Structure: scenes in `src/components/scenes/`, frame in `src/components/frame/`, WebGL in `src/components/webgl/` (raw WebGL2, no Three.js). One component per file, under 300 lines. Copy lives next to its component; every number comes from `src/content/facts.ts`.
+Briefs: `docs/beast-fx-brief.md` (sections 2 and 3 follow, word for word), then `docs/beast-fx-second-pass.md`, which wins where they differ. Structure: `src/AGENTS.md`.
 
 ## 2. Rules that never bend
 

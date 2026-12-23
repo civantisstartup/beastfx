@@ -33,8 +33,6 @@ function Page() {
     <RobotPage
       slug="the-invincible"
       intro={{
-        metalName: "The Invincible",
-        phoneLines: ["The", "Invincible"],
         hook: "One shot at a time.",
         lead: "Gold, on the thirty-minute chart. One position, one stop, one target. Then it waits for the next setup.",
       }}

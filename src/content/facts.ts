@@ -17,7 +17,7 @@ export const links = {
 export const notice = { until: "2027-01-05", text: "Vitalii’s advice until 5 January: pause every robot. Holiday markets are thin and hard to predict." };
 
 export const robots = [
-  { slug: "my-ai-gold", name: "My AI Gold", world: "gold", metal: "gold", url: "https://www.mql5.com/en/market/product/194000",
+  { slug: "my-ai-gold", name: "My AI Gold", world: "gold", metal: "yellow", url: "https://www.mql5.com/en/market/product/194000",
     price: 899.95, rentYear: 499.95, rating: 4.47, reviews: 37, demoDownloads: 14441, activations: 15,
     version: "3.0", updated: "2026-12-15", released: "2026-09-04",
     market: "Gold (XAUUSD) only", timeframe: "H1", platforms: "MetaTrader 5. Also sold for MetaTrader 4.",
@@ -35,7 +35,7 @@ export const robots = [
       ["Runs on", "A VPS is recommended. It works day and night, five days a week."],
       ["Manual", "In 14 languages, with 70 ready-made presets."],
     ] },
-  { slug: "the-invincible", name: "The Invincible", world: "ember", metal: "obsidian", url: "https://www.mql5.com/en/market/product/199923",
+  { slug: "the-invincible", name: "The Invincible", world: "ember", metal: "rose", url: "https://www.mql5.com/en/market/product/199923",
     price: 399.95, rentYear: 250, rating: 5, reviews: 6, demoDownloads: 3318, activations: 15,
     version: "1.23", updated: "2026-11-03", released: "2026-10-29",
     market: "Gold (XAUUSD) only", timeframe: "M30", platforms: "MetaTrader 5",
@@ -47,7 +47,7 @@ export const robots = [
       ["Never", "No martingale, no grid, no hedging, no recovery."],
       ["Account", "Raw spread or ECN recommended, on a VPS."],
     ] },
-  { slug: "unstoppable-portfolio", name: "Unstoppable Portfolio", world: "volt", metal: "chrome", url: "https://www.mql5.com/en/market/product/210620",
+  { slug: "unstoppable-portfolio", name: "Unstoppable Portfolio", world: "volt", metal: "white", url: "https://www.mql5.com/en/market/product/210620",
     price: 399, rentYear: 299, rating: null, reviews: 0, demoDownloads: 336, activations: 15,
     version: "1.11", updated: "2026-12-01", released: "2026-12-01",
     market: "11 markets", timeframe: "One EURUSD H1 chart runs everything", platforms: "MetaTrader 5",

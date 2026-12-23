@@ -2,7 +2,7 @@ import { useRef } from "react";
 
 import { OfferBlock } from "@/components/frame/OfferBlock";
 import { RiskLine } from "@/components/frame/RiskLine";
-import { MetalTitle } from "@/components/webgl/metal/MetalTitle";
+import { GoldName } from "@/components/webgl/gold/GoldName";
 import { useGSAP } from "@/lib/gsap";
 import { useMotionOff } from "@/lib/motion";
 import { lidReveal } from "@/lib/reveal";
@@ -19,7 +19,7 @@ export function GoldTitle() {
   );
   return (
     <section ref={root} className="card gutter" aria-label="My AI Gold">
-      <MetalTitle name="My AI Gold" phoneLines={["My AI", "Gold"]} metal="gold" still={calm} />
+      <GoldName slug="my-ai-gold" still={calm} />
       <div className="card-copy">
         <p className="t-subtitle" data-lid="108">
           Ten strategies. Two decisions.

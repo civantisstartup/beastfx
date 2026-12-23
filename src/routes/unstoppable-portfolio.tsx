@@ -33,7 +33,6 @@ function Page() {
     <RobotPage
       slug="unstoppable-portfolio"
       intro={{
-        metalName: "Unstoppable",
         hook: "Eleven markets at once.",
         lead: "Thirteen momentum strategies, run from a single EURUSD chart. No AI, on purpose.",
       }}

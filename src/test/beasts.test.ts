@@ -33,7 +33,8 @@ describe("Unstoppable, convergence", () => {
     const ids = MARKETS.map((_, i) => i);
     expect(new Set(ids.map((i) => lineY(i, 0, apart).toFixed(4))).size).toBe(11);
     ids.forEach((i) => expect(lineY(i, 0, apart)).toBeCloseTo(rowY(i), 6));
-    for (const key of ["freq", "speed", "amp"] as const) expect(new Set(ids.map((i) => rhythmOf(i)[key].toFixed(4))).size).toBe(11);
+    for (const key of ["freq", "speed", "amp"] as const)
+      expect(new Set(ids.map((i) => rhythmOf(i)[key].toFixed(4))).size).toBe(11);
   });
 
   it("keeps the lines apart at first, and makes them one at the end", () => {
@@ -46,5 +47,29 @@ describe("Unstoppable, convergence", () => {
       }
       expect(lineY(0, 0.5, { ...one, phone })).toBeCloseTo(CENTRE, 6);
     }
+  });
+});
+
+describe("the names cast in gold", () => {
+  it("gives each robot its alloy, its lines and its shapes", async () => {
+    const { CAST, WIDE_RATIO } = await import("@/lib/cast");
+    const { robots } = await import("@/content/facts");
+    expect(robots.map((r) => r.metal)).toEqual(["yellow", "rose", "white"]);
+    expect(WIDE_RATIO).toBe(7.2);
+    expect(CAST["my-ai-gold"]).toEqual({
+      wide: ["MY AI GOLD"],
+      phone: ["MY AI", "GOLD"],
+      phoneRatio: 1.95,
+    });
+    expect(CAST["the-invincible"]).toEqual({
+      wide: ["THE INVINCIBLE"],
+      phone: ["THE", "INVINCIBLE"],
+      phoneRatio: 2.9,
+    });
+    expect(CAST["unstoppable-portfolio"]).toEqual({
+      wide: ["UNSTOPPABLE"],
+      phone: ["UNSTOP", "PABLE"],
+      phoneRatio: 2.35,
+    });
   });
 });
