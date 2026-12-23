@@ -4,6 +4,7 @@ import { Slit } from "@/components/frame/Slit";
 import { CANDLE_AT, CANDLE_FROM, gateAt, gateOpen, SPARKS, sparkAt } from "@/lib/gates";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { useMotionOff } from "@/lib/motion";
+import { panOf, play } from "@/lib/score";
 
 const GATES = [
   ["Momentum.", "Nothing happens until the market moves with force."],
@@ -35,21 +36,37 @@ export function FiveGates() {
       clear();
       if (calm) return undefined;
       const s = { p: 0 };
+      // what was true on the frame before: a sound plays when something happens going down, never going back up
+      const was = { p: 0, through: 0, dead: sparks.map(() => false), open: gates.map(() => false) };
       const draw = () => {
         let through = 0;
+        const down = s.p > was.p;
+        was.p = s.p;
         sparks.forEach((spark, k) => {
           const now = sparkAt(k, s.p);
+          if (down && now.dead && !was.dead[k]) play((c) => c.candle(false, 0));
+          was.dead[k] = now.dead;
           const born =
             SPARKS[k] === null ? Math.min(Math.max((s.p - CANDLE_FROM) / 0.04, 0), 1) : 0;
           spark.style.setProperty("--at", `${(now.at * 100).toFixed(2)}%`);
           spark.style.opacity = (now.light * (1 - born)).toFixed(3);
           if (SPARKS[k] === null && now.at > gateAt(GATES.length - 1)) through++;
         });
-        gates.forEach((gate, g) => gate.style.setProperty("--open", gateOpen(g, s.p).toFixed(3)));
+        gates.forEach((gate, g) => {
+          const open = gateOpen(g, s.p);
+          gate.style.setProperty("--open", open.toFixed(3));
+          if (down && open > 0.5 && !was.open[g]) {
+            const pan = panOf(gate);
+            play((c) => c.lid(true, 0.3, pan));
+          }
+          was.open[g] = open > 0.5;
+        });
         candle.style.setProperty(
           "--born",
           Math.min(Math.max((s.p - CANDLE_FROM) / 0.04, 0), 1).toFixed(3),
         );
+        if (down && through > was.through) play((c) => c.scales.match(0));
+        was.through = through;
         el.dataset["passed"] = String(through);
       };
       draw();

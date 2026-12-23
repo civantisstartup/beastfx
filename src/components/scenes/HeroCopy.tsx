@@ -1,12 +1,24 @@
-import { forwardRef, useEffect, useRef } from "react";
+import { forwardRef, useEffect, useRef, useState } from "react";
 
 import { EASE_LID, gsap } from "@/lib/gsap";
 import { setLid } from "@/lib/lid";
+import { switchSound, useSoundOn } from "@/lib/score";
 import { scrollToId } from "@/lib/scroll";
 
 /** Chapter 1, the words. The headline is the page's only h1. */
 export const HeroCopy = forwardRef<HTMLDivElement, { calm: boolean }>(function HeroCopy({ calm }, ref) {
   const aside = useRef<HTMLParagraphElement>(null);
+  const soundOn = useSoundOn();
+  const [left, setLeft] = useState(false);
+  const invite = !soundOn && !left;
+
+  // The invitation leaves once used, or when the first scene is over.
+  useEffect(() => {
+    if (!invite) return undefined;
+    const over = () => window.scrollY > window.innerHeight * 0.3 && setLeft(true);
+    window.addEventListener("scroll", over, { passive: true });
+    return () => window.removeEventListener("scroll", over);
+  }, [invite]);
 
   // Hidden detail: nine seconds without moving.
   useEffect(() => {
@@ -53,9 +65,17 @@ export const HeroCopy = forwardRef<HTMLDivElement, { calm: boolean }>(function H
         <p ref={aside} className="t-small ash hero-aside" style={{ visibility: "hidden" }}>
           You blinked. It didn’t.
         </p>
-        <div>
+        <div className="hero-actions">
           <button type="button" className="pill pill-gold" onClick={() => scrollToId("beasts")}>
             Meet the beasts
+          </button>
+          <button
+            type="button"
+            className={`link quiet ${invite ? "" : "is-gone"}`}
+            data-sound
+            onClick={() => switchSound(true)}
+          >
+            Better with sound
           </button>
         </div>
       </div>

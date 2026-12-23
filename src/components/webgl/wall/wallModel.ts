@@ -6,8 +6,39 @@ export const WALL_STAGES = [patterns.original, patterns.updated, patterns.best] 
 /** 713 is 31 x 23. On a phone the wall stands up. */
 export const wallGrid = (phone: boolean) => (phone ? { cols: 23, rows: 31 } : { cols: 31, rows: 23 });
 
-/** Read by the renderer every frame. s: 0 = every scale, 1 = the Updated Logic, 2 = Best Patterns Only. */
-export type WallControl = { s: number };
+/**
+ * Read by the renderer every frame. s: 0 = every scale, 1 = the Updated Logic, 2 = Best Patterns Only.
+ * fallAt: when the scales began to fall into place (performance.now()), null before. read and match are told what
+ * the wall does: the line of light enters a row, one scale opens. pan runs from -1, left, to 1, right.
+ */
+export type WallControl = {
+  s: number;
+  fallAt: number | null;
+  read?: (row: number, pan: number) => void;
+  match?: (pan: number) => void;
+};
+
+/** The scales fall into place from left to right in this many seconds. */
+export const FALL_SECONDS = 1.55;
+/** How long one scale takes to grow, and how long it catches the light once landed. */
+export const FALL_GROW = 0.3;
+export const FALL_FLASH = 0.25;
+/** How far a scale overshoots: 1.4 is about 7% too large. */
+export const FALL_BACK = 1.4;
+/** The share of its growth at which a scale first reaches its full size: that is when it lands. */
+export const FALL_LAND = 1 / (FALL_BACK + 1);
+/** When the last scale is at rest. */
+export const FALL_END = FALL_SECONDS + FALL_GROW;
+
+/** When the column at x (0 left, 1 right) lands, in seconds. */
+export const landAt = (x: number) => FALL_SECONDS * Math.min(Math.max(x, 0), 1) ** 0.72;
+/** The size of a scale t seconds after it landed (negative before): from nothing, a little too large, then 1. */
+export function fallSize(t: number): number {
+  const u = Math.min(Math.max(t / FALL_GROW + FALL_LAND, 0), 1) - 1;
+  return 1 + (FALL_BACK + 1) * u ** 3 + FALL_BACK * u ** 2;
+}
+/** The light a scale catches t seconds after it landed. */
+export const fallFlash = (t: number) => (t < 0 ? 0 : Math.max(0, 1 - t / FALL_FLASH));
 
 function mulberry(seed: number) {
   let a = seed;
@@ -78,9 +109,10 @@ export function createWallModel(cols: number, rows: number) {
     return ranks.indexOf(0);
   }
 
-  function step(dt: number, s: number, still: boolean) {
+  /** hold: the wall is not in place yet, nothing reads it. */
+  function step(dt: number, s: number, still: boolean, hold = false) {
     const near = Math.round(s);
-    const settled = Math.abs(s - near) < 0.02;
+    const settled = !hold && Math.abs(s - near) < 0.02;
     if (!settled || near !== stage) {
       stage = settled ? near : -1;
       phase = "gap";
@@ -143,7 +175,14 @@ export function createWallModel(cols: number, rows: number) {
       data[i * 4 + 1] = Math.min(1, Math.max(swept, flash * flash * 0.85 * a)) * 255;
       data[i * 4 + 2] = i === target ? open * 255 : 0;
     }
-    return { alive, col: target % cols, row: Math.floor(target / cols), open: target < 0 ? 0 : open };
+    return {
+      alive,
+      col: target % cols,
+      row: Math.floor(target / cols),
+      open: target < 0 ? 0 : open,
+      /** the row the line of light is reading, -1 when it is not */
+      reading: !still && phase === "sweep" ? Math.floor(pos / cols) : -1,
+    };
   }
 
   return { data, step };

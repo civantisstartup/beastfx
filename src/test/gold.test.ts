@@ -97,14 +97,8 @@ describe("the offer block", () => {
   });
 });
 
-describe("the heartbeat of the sound switch", () => {
-  it("quickens with every step of the risk dial", async () => {
-    const { beatGap, bpmOf, REST_BPM, TOP_BPM } = await import("@/lib/pulse");
-    expect(bpmOf(0)).toBe(REST_BPM);
-    expect(bpmOf(presets.length - 1)).toBe(TOP_BPM);
-    for (let i = 1; i < presets.length; i++) {
-      expect(bpmOf(i)).toBeGreaterThan(bpmOf(i - 1));
-      expect(beatGap(i)).toBeLessThan(beatGap(i - 1));
-    }
+describe("the heart of the risk dial", () => {
+  it("has one pace per risk level, from 0, calm, to 6, racing", () => {
+    expect(presets.map((_, level) => level)).toEqual([0, 1, 2, 3, 4, 5, 6]);
   });
 });

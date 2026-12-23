@@ -1,10 +1,11 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 import { LazyMount } from "@/components/frame/LazyMount";
 import { Eye } from "@/components/webgl/eye/Eye";
 import { createEyeState, type EyePalette } from "@/components/webgl/eye/eyeState";
 import { EASE_LID, gsap } from "@/lib/gsap";
+import { panOf, play } from "@/lib/score";
 
 export type Beast = {
   to: "/my-ai-gold" | "/the-invincible" | "/unstoppable-portfolio";
@@ -23,12 +24,17 @@ type Props = { beast: Beast; open: boolean; calm: boolean; onOpen: () => void; o
 export function BeastPanel({ beast, open, calm, onOpen, onClose }: Props) {
   const eye = useMemo(() => createEyeState({ ...SHUT, cy: 0.16, chart: 0.9 }), []);
   const wide = open || calm;
+  const link = useRef<HTMLAnchorElement>(null);
 
   useEffect(() => {
     if (calm) {
       gsap.killTweensOf(eye);
       Object.assign(eye, STARE, { open: 0.8 });
       return;
+    }
+    if (open && link.current) {
+      const pan = panOf(link.current);
+      play((s) => s.lid(true, 0.7, pan));
     }
     const tween = gsap.to(eye, { ...(open ? STARE : SHUT), duration: open ? 0.9 : 0.6, ease: EASE_LID, overwrite: true });
     return () => {
@@ -38,6 +44,7 @@ export function BeastPanel({ beast, open, calm, onOpen, onClose }: Props) {
 
   return (
     <Link
+      ref={link}
       to={beast.to}
       className={`beast ${wide ? "is-open" : ""}`}
       data-world={beast.world}

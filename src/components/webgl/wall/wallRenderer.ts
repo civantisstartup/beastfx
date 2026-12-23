@@ -4,7 +4,7 @@ import { createPacer } from "@/lib/pixels";
 
 import { bindPointer, pointer, torchIdle } from "../eye/pointer";
 import { WALL_FRAG } from "./glslWall";
-import { createWallModel, wallGrid, type WallControl } from "./wallModel";
+import { createWallModel, FALL_END, wallGrid, type WallControl } from "./wallModel";
 
 const UNIFORMS = [
   "uRes",
@@ -13,6 +13,7 @@ const UNIFORMS = [
   "uLight",
   "uEye",
   "uTime",
+  "uFall",
   "uC0",
   "uC1",
   "uC2",
@@ -47,6 +48,8 @@ export function createWallRenderer(
   let raf = 0;
   let last = 0;
   let time = 0;
+  let reading = -1;
+  let shut = true;
   const pacer = createPacer(window.innerWidth < 768);
   let rect = canvas.getBoundingClientRect();
   const light = { x: rect.width * 0.6, y: rect.height * 0.4 };
@@ -129,7 +132,15 @@ export function createWallRenderer(
     light.y += (ly - light.y) * k;
     // lower the resolution when frames stay slow for a full second
     if (!still && pacer.frame(ms, rect.width, rect.height, window.devicePixelRatio || 1)) resize();
-    const state = model.step(dt, ctl.s, still);
+    // the scales fall into place on the clock, once: before that the wall is empty, and nothing reads it
+    const fall = still ? FALL_END : ctl.fallAt === null ? -1 : (now - ctl.fallAt) / 1000;
+    const state = model.step(dt, ctl.s, still, fall < FALL_END);
+    if (state.reading !== reading) {
+      reading = state.reading;
+      if (reading >= 0) ctl.read?.(reading, 0);
+    }
+    if (!still && shut && state.open > 0) ctl.match?.(((state.col + 0.5) / grid.cols) * 2 - 1);
+    shut = state.open <= 0;
     canvas.dataset["alive"] = String(state.alive);
     const px = canvas.width / Math.max(rect.width, 1);
     const cw = canvas.width / (grid.cols + 0.5);
@@ -158,6 +169,7 @@ export function createWallRenderer(
     gl.uniform3f(u.uLight, light.x * px, light.y * px, 1);
     gl.uniform3f(u.uEye, state.col, state.row, state.open);
     gl.uniform1f(u.uTime, time);
+    gl.uniform1f(u.uFall, Math.min(fall, 60));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 

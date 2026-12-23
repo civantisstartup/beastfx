@@ -1,3 +1,5 @@
+import { panOf, playAlways } from "@/lib/score";
+
 import { Slit } from "./Slit";
 
 /** label: under the slit, "" for none. hint: what a screen reader hears after it. */
@@ -32,7 +34,11 @@ export function SlitPicker({ name, legend, groups, value, onChange, captions, wo
                   name={name}
                   value={item.value}
                   checked={item.value === value}
-                  onChange={() => onChange(item.value)}
+                  onChange={(e) => {
+                    const pan = panOf(e.currentTarget.parentElement ?? e.currentTarget);
+                    playAlways((s) => s.lid(true, 0.35, pan));
+                    onChange(item.value);
+                  }}
                   aria-label={[item.label, item.hint].filter(Boolean).join(", ")}
                 />
                 <Slit />

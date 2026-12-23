@@ -3,6 +3,7 @@ import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { touch } from "@/lib/beast/touch";
 import { CAST, WIDE_RATIO } from "@/lib/cast";
 import { robotOf, type RobotSlug } from "@/lib/format";
+import { play } from "@/lib/score";
 
 type Props = {
   slug: RobotSlug;
@@ -69,6 +70,40 @@ export function GoldName({ slug, still, as: Tag = "h2" }: Props) {
       gold?.destroy();
     };
   }, [near, phone, cast, robot.metal, still]);
+
+  // the light slides over the letters: the gold rings, louder when the mouse or the thumb is fast
+  useEffect(() => {
+    const el = box.current;
+    if (!el || !near || still) return undefined;
+    let onScreen = false;
+    let last = { x: 0, y: 0, at: -1e9 };
+    const io = new IntersectionObserver((entries) => {
+      onScreen = entries.some((e) => e.isIntersecting);
+    });
+    io.observe(el);
+    const over = (x: number, y: number) => {
+      if (!onScreen) return;
+      const at = performance.now();
+      const r = el.getBoundingClientRect();
+      const ms = at - last.at;
+      const speed = Math.hypot(x - last.x, y - last.y) / Math.max(ms, 1);
+      last = { x, y, at };
+      if (x < r.left || x > r.right || y < r.top || y > r.bottom || ms > 200 || speed < 0.05) return;
+      play((s) => s.glint((x / Math.max(window.innerWidth, 1)) * 2 - 1, Math.min(speed / 2, 1)));
+    };
+    const mouse = (e: PointerEvent) => e.pointerType !== "touch" && over(e.clientX, e.clientY);
+    const thumb = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (t) over(t.clientX, t.clientY);
+    };
+    window.addEventListener("pointermove", mouse, { passive: true });
+    window.addEventListener("touchmove", thumb, { passive: true });
+    return () => {
+      io.disconnect();
+      window.removeEventListener("pointermove", mouse);
+      window.removeEventListener("touchmove", thumb);
+    };
+  }, [near, still]);
 
   const shape = { "--wide": WIDE_RATIO, "--tall": cast.phoneRatio } as CSSProperties;
   return (

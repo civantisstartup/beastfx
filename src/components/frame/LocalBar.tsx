@@ -1,7 +1,10 @@
 import type { MouseEvent } from "react";
 
 import { type Robot, usd } from "@/lib/format";
+import { SHORT_NAME } from "@/lib/cast";
 import { scrollToId } from "@/lib/scroll";
+
+import { SoundSwitch } from "./SoundSwitch";
 
 const ANCHORS = [
   ["how", "How it works"],
@@ -9,7 +12,7 @@ const ANCHORS = [
   ["specs", "Specs"],
 ];
 
-/** The local bar of a robot page, sticky after the hero: name, anchors, price, one gold pill. */
+/** The local bar of a robot page, sticky after the hero: name, anchors, price, the sound button, one gold pill. */
 export function LocalBar({ robot }: { robot: Robot }) {
   const go = (id: string) => (e: MouseEvent) => {
     e.preventDefault();
@@ -17,7 +20,11 @@ export function LocalBar({ robot }: { robot: Robot }) {
   };
   return (
     <nav className="local gutter" aria-label={robot.name}>
-      <span className="local-name">{robot.name}</span>
+      <span className="local-name">
+        <span className="local-full">{robot.name}</span>
+        {/* a phone has no room for the full name: it gets the short one, never a name cut in the middle */}
+        <span className="local-short">{SHORT_NAME[robot.slug] ?? robot.name}</span>
+      </span>
       <span className="local-anchors">
         {ANCHORS.map(([id, label]) => (
           <a key={id} href={`#${id}`} onClick={go(id)}>
@@ -26,6 +33,7 @@ export function LocalBar({ robot }: { robot: Robot }) {
         ))}
       </span>
       <span className="local-price">{usd(robot.price)}</span>
+      <SoundSwitch bare />
       <a className="pill pill-gold" href={robot.url} target="_blank" rel="noopener noreferrer">
         Try the free demo
       </a>

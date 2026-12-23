@@ -5,7 +5,6 @@ import { type RobotSlug, usd } from "@/lib/format";
 import { EASE_LID, gsap, useGSAP } from "@/lib/gsap";
 import { setLid } from "@/lib/lid";
 import { useMotionOff } from "@/lib/motion";
-import { breath } from "@/lib/sound";
 
 const [gold, ...others] = robots;
 const preset = presets[defaultPreset];
@@ -91,7 +90,6 @@ export function Answers({ slug }: { slug?: RobotSlug }) {
     () => {
       const panel = root.current?.querySelector<HTMLElement>(".answer-panel:not([hidden])");
       if (!panel) return;
-      breath();
       if (calm) return;
       const p = { t: 0 };
       setLid(panel, 0);

@@ -9,6 +9,7 @@ import { gsap, useGSAP } from "@/lib/gsap";
 import { setLid } from "@/lib/lid";
 import { useMotionOff } from "@/lib/motion";
 import { usePhone } from "@/lib/phone";
+import { play } from "@/lib/score";
 
 const CAPTIONS = [
   "Five currency pairs. Gold. Four stock indices. Bitcoin.",
@@ -62,7 +63,12 @@ export function Convergence() {
       };
       clear();
       const lines = createRivers(field, { ...(phone ? RIVERS.tall : RIVERS.wide), still: calm });
-      const candles = createCandles(chart, { ...hourCandles(phone), still: calm });
+      const candles = createCandles(chart, {
+        ...hourCandles(phone),
+        still: calm,
+        onClose: (_i, up) => play((c) => c.candle(up, 0.5, 0.5)),
+      });
+      const silence = () => play((c) => c.converge(0));
       rivers.current = lines;
       // nothing is drawn while the scene is off screen
       const io = new IntersectionObserver((entries) => {
@@ -84,7 +90,10 @@ export function Convergence() {
       }
       const s = { p: 0, frame: 0, chart: 0 };
       const join = () => {
-        lines.set(s.p);
+        const k = s.p;
+        lines.set(k);
+        // eleven voices follow the eleven lines: at 1 they are one chord, and the hit plays by itself
+        play((c) => c.converge(k));
         const merged = s.p >= 1;
         // the markets meet: felt once, on phones that can
         if (merged && el.dataset["merged"] === "0") buzz([20, 30, 90]);
@@ -102,6 +111,8 @@ export function Convergence() {
           scrub: 0.8,
           anticipatePin: 1,
           invalidateOnRefresh: true,
+          onLeave: silence,
+          onLeaveBack: silence,
         },
       });
       // the lines come together, the frame opens, and the chart builds itself inside it
@@ -115,6 +126,7 @@ export function Convergence() {
         .set({}, {}, 100);
       const words = captions(tl, caps, TURNS, phone);
       return () => {
+        silence();
         words();
         end();
         clear();

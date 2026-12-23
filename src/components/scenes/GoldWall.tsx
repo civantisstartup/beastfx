@@ -4,10 +4,11 @@ import { LazyMount } from "@/components/frame/LazyMount";
 import { Wall } from "@/components/webgl/wall/Wall";
 import { WALL_STAGES, type WallControl } from "@/components/webgl/wall/wallModel";
 import { captionClock } from "@/lib/captions";
-import { gsap, useGSAP } from "@/lib/gsap";
+import { gsap, isMeasuring, useGSAP } from "@/lib/gsap";
 import { setLid } from "@/lib/lid";
 import { useMotionOff } from "@/lib/motion";
 import { usePhone } from "@/lib/phone";
+import { marks, play } from "@/lib/score";
 
 const STEPS = [
   {
@@ -21,6 +22,9 @@ const STEPS = [
   { label: "in Best Patterns Only", text: "The strictest set. Fewer trades." },
 ];
 
+/** Where in the scroll the scales start to go dark: down to 141, then to 102. */
+const SINKS = [0.29, 0.63] as const;
+
 /** Opens one step as a lens while its figure widens: the figure changes, it never counts. */
 function paint(step: HTMLElement, t: number) {
   setLid(step, t);
@@ -33,7 +37,15 @@ export function GoldWall() {
   const calm = useMotionOff();
   const phone = usePhone();
   const root = useRef<HTMLElement>(null);
-  const wall = useMemo<WallControl>(() => ({ s: 0 }), []);
+  const wall = useMemo<WallControl>(
+    () => ({
+      s: 0,
+      fallAt: null,
+      read: (row, pan) => play((s) => s.scales.read(row, pan)),
+      match: (pan) => play((s) => s.scales.match(pan)),
+    }),
+    [],
+  );
 
   useGSAP(
     () => {
@@ -49,8 +61,23 @@ export function GoldWall() {
       };
       clear();
       if (calm) return;
+      // the scales fall into place once, on the clock, when the scene reaches the top of the screen
+      const fall = () => {
+        if (wall.fallAt !== null || isMeasuring()) return;
+        const r = el.getBoundingClientRect();
+        // the page opened further down: the scales are already in place, in silence
+        if (r.bottom <= 0) wall.fallAt = -1e9;
+        else if (Math.abs(r.top) <= 2) {
+          wall.fallAt = performance.now();
+          play((s) => s.scales.settle(1));
+        } else return;
+        el.dataset["fallen"] = "1";
+      };
+      // 713 become 141, then 102
+      const sinks = marks([...SINKS], (i) => play((s) => s.scales.sink(i ? 30 : 80)));
       const tl = gsap.timeline({
         defaults: { ease: "none" },
+        onUpdate: () => sinks(tl.progress()),
         scrollTrigger: {
           trigger: el,
           start: "top top",
@@ -59,9 +86,14 @@ export function GoldWall() {
           scrub: 0.8,
           anticipatePin: 1,
           invalidateOnRefresh: true,
+          // not onEnter: a pin that anticipates a fast scroll enters before the scene is at the top
+          onLeave: fall,
+          onUpdate: fall,
         },
       });
-      tl.to(wall, { s: 1, duration: 15 }, 29).to(wall, { s: 2, duration: 9 }, 63).set({}, {}, 100);
+      tl.to(wall, { s: 1, duration: 15 }, SINKS[0] * 100)
+        .to(wall, { s: 2, duration: 9 }, SINKS[1] * 100)
+        .set({}, {}, 100);
       // on a phone the three steps play on the clock: one flick cannot jump over the second
       if (phone) {
         const spoken = captionClock(tl, steps, [0, 32, 66], paint);

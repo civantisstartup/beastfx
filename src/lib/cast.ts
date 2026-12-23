@@ -12,3 +12,6 @@ export const CAST: Record<
   "the-invincible": { wide: ["THE INVINCIBLE"], phone: ["THE", "INVINCIBLE"], phoneRatio: 2.9 },
   "unstoppable-portfolio": { wide: ["UNSTOPPABLE"], phone: ["UNSTOP", "PABLE"], phoneRatio: 2.35 },
 };
+
+/** The name a robot goes by where its full name does not fit. */
+export const SHORT_NAME: Partial<Record<RobotSlug, string>> = { "unstoppable-portfolio": "Unstoppable" };

@@ -10,6 +10,7 @@ import { gsap, useGSAP } from "@/lib/gsap";
 import { setLid } from "@/lib/lid";
 import { useMotionOff } from "@/lib/motion";
 import { usePhone } from "@/lib/phone";
+import { marks, play } from "@/lib/score";
 import { SHOT_AT, shotCandles } from "@/lib/shot";
 
 const CAPTIONS = [
@@ -32,6 +33,10 @@ const PLACE = {
 } as CSSProperties;
 /** Where in the scroll the last candle closes on the target. */
 const TAKEN = 0.7;
+/** Where in the scroll the pull before the target begins. */
+const PULL = 0.54;
+/** Where in the scroll the two exits open, and where the stage shuts for the wait. */
+const LIDS = [0.2, 0.81];
 /** Where in the scroll the eye that waits comes in. Before that it is not drawn. */
 const WAITS = 0.84;
 
@@ -58,7 +63,13 @@ export function OneShot() {
         delete el.dataset["taken"];
       };
       clear();
-      const candles = createCandles(canvas, { ...shotCandles(phone), still: calm });
+      const drawn = shotCandles(phone);
+      const candles = createCandles(canvas, {
+        ...drawn,
+        still: calm,
+        onClose: (i, up, pan) =>
+          play((s) => s.candle(up, ((drawn.series[i]?.[3] ?? 0) + 100) / 240, pan)),
+      });
       // the candles only move while the scene is on screen
       const io = new IntersectionObserver((entries) =>
         candles.setVisible(entries.some((e) => e.isIntersecting)),
@@ -97,6 +108,18 @@ export function OneShot() {
         },
       );
       let taken = false;
+      // going down the exits open and the stage shuts; going back up the same lids move the other way
+      const lids = marks(
+        LIDS,
+        (i) => play((s) => (i ? s.lid(false, 1) : s.lid(true, 0.55, 0.3))),
+        (i) => play((s) => (i ? s.lid(true, 1) : s.lid(false, 0.55, 0.3))),
+      );
+      let before = 0;
+      let pull = 0;
+      const slack = () => {
+        pull = 0;
+        play((s) => s.tension(0));
+      };
       const tl = gsap.timeline({
         defaults: { ease: "none" },
         scrollTrigger: {
@@ -107,10 +130,21 @@ export function OneShot() {
           scrub: 0.8,
           anticipatePin: 1,
           invalidateOnRefresh: true,
+          onLeave: slack,
+          onLeaveBack: slack,
         },
         onUpdate: () => {
-          setWaits(tl.progress() >= WAITS);
-          const now = tl.progress() >= TAKEN - 0.0005;
+          const p = tl.progress();
+          setWaits(p >= WAITS);
+          lids(p);
+          // the pull rises until the target, going down only
+          const k = p > before && p >= PULL && p < TAKEN ? (p - PULL) / (TAKEN - PULL) : 0;
+          before = p;
+          if (k !== pull) {
+            pull = k;
+            play((s) => s.tension(k));
+          }
+          const now = p >= TAKEN - 0.0005;
           if (now === taken) return;
           taken = now;
           el.dataset["taken"] = now ? "1" : "0";
@@ -118,6 +152,7 @@ export function OneShot() {
           candles.flare(-1);
           if (now) {
             flare.restart();
+            play((s) => s.taken());
             buzz([30, 50, 140]);
           }
         },
@@ -138,6 +173,7 @@ export function OneShot() {
         .set({}, {}, 100);
       const words = captions(tl, caps, TURNS, phone);
       return () => {
+        slack();
         flare.kill();
         words();
         end();

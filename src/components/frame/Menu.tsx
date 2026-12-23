@@ -8,7 +8,6 @@ import { EASE_LID, gsap, useGSAP } from "@/lib/gsap";
 import { lidAt } from "@/lib/lid";
 import { useMotionOff } from "@/lib/motion";
 import { getLenis, scrollToId } from "@/lib/scroll";
-import { breath } from "@/lib/sound";
 
 type Props = {
   /** "closing" plays the lens backwards, then calls onClosed. */
@@ -42,7 +41,6 @@ export function Menu({ state, origin, onClose, onClosed }: Props) {
         el.style.clipPath = lidAt(lens.current.t, origin.x, origin.y);
       };
       const to = state === "open" ? 1 : 0;
-      if (to) breath();
       const done = () => state === "closing" && onClosed();
       gsap.killTweensOf(lens.current);
       if (calm) {

@@ -10,6 +10,7 @@ import { HeaderSlim } from "../components/frame/HeaderSlim";
 import { NotFound } from "../components/frame/NotFound";
 import { PageError } from "../components/frame/PageError";
 import { SmoothScroll } from "../components/frame/SmoothScroll";
+import { SoundDirector } from "../components/frame/SoundDirector";
 import { TabTitle } from "../components/frame/TabTitle";
 import { EYE_PHOTO_URLS } from "../components/webgl/eye/eyePhotos";
 
@@ -78,6 +79,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <SmoothScroll />
+      <SoundDirector />
       <TabTitle />
       <HeaderSlim />
       <Outlet />

@@ -2,6 +2,7 @@ import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 import { type Account, monthsOf } from "@/content/facts";
 import { barScale, signed } from "@/lib/accounts";
+import { play } from "@/lib/score";
 
 /**
  * The month bars. A gain is a lit bar in the world colour. A loss is an unlit bar hanging under the line:
@@ -22,6 +23,24 @@ export function MonthBars({ account, calm }: { account: Account; calm: boolean }
     return () => io.disconnect();
   }, []);
 
+  // lit bars rise from left to right, 70ms apart, then the unlit ones drop
+  let up = 0;
+  let down = 0;
+  const delays = scale.bars.map((bar) => (bar.up ? up++ * 70 : lit * 70 + 700 + down++ * 70));
+  const notes = scale.bars.map((bar, i) => `${delays[i]}:${bar.size}:${bar.up ? 1 : 0}`).join(" ");
+
+  // each month is heard as it rises, at the same time as its bar
+  useEffect(() => {
+    if (!seen || calm || !notes) return undefined;
+    const all = notes.split(" ");
+    const timers = all.map((note, i) => {
+      const [delay, size, lift] = note.split(":").map(Number);
+      const pan = all.length > 1 ? (i / (all.length - 1)) * 2 - 1 : 0;
+      return window.setTimeout(() => play((s) => s.bar(size ?? 0, lift === 1, pan)), delay);
+    });
+    return () => timers.forEach((t) => window.clearTimeout(t));
+  }, [seen, calm, notes]);
+
   if (!months.length) {
     return (
       <div ref={root} className="bars bars-none">
@@ -30,8 +49,6 @@ export function MonthBars({ account, calm }: { account: Account; calm: boolean }
     );
   }
 
-  let up = 0;
-  let down = 0;
   return (
     <div ref={root} className={`bars ${seen ? "is-in" : ""} ${calm ? "is-calm" : ""}`}>
       <p className="sr-only-text">
@@ -39,8 +56,7 @@ export function MonthBars({ account, calm }: { account: Account; calm: boolean }
       </p>
       <ol className="bars-plot" style={{ "--zero": `${scale.zero * 100}%` } as CSSProperties} aria-hidden="true">
         {scale.bars.map((bar, i) => {
-          // lit bars rise from left to right, 70ms apart, then the unlit ones drop
-          const delay = bar.up ? up++ * 70 : lit * 70 + 700 + down++ * 70;
+          const delay = delays[i];
           return (
             <li key={months[i].m + i} className={bar.up ? "bar is-lit" : "bar"} style={{ "--size": `${bar.size * 100}%`, "--delay": `${delay}ms` } as CSSProperties}>
               <span className="bar-box" />

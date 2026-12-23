@@ -8,6 +8,7 @@ import { setLid } from "@/lib/lid";
 import { captionClock } from "@/lib/captions";
 import { useMotionOff } from "@/lib/motion";
 import { usePhone } from "@/lib/phone";
+import { marks as moments, play } from "@/lib/score";
 
 import { HeroCopy } from "./HeroCopy";
 
@@ -40,7 +41,9 @@ export function HeroFall() {
       const title = el.querySelector<HTMLElement>("[data-hero-title]");
       const lines = gsap.utils.toArray<HTMLElement>("[data-fall-line]", el);
       const rest = gsap.utils.toArray<HTMLElement>("[data-hero-rest], .header-over", el);
-      const clear = () => [title, ...lines].forEach((n) => n?.removeAttribute("style"));
+      // the header too: left hidden, the calm version would have no sound button
+      const clear = () =>
+        [title, words, ...lines, ...rest].forEach((n) => n?.removeAttribute("style"));
       // on a phone the iris is as wide as the screen: both corners are out of the frame
       Object.assign(eye, createEyeState({ cy: small ? 0.3 : 0.14, iris: small ? 1 : 0 }));
       setIntro("done");
@@ -58,6 +61,7 @@ export function HeroFall() {
       gsap.set(rest, { autoAlpha: 0 });
       const opening = gsap.timeline();
       opening
+        .call(() => play((s) => s.lid(true, 1)), [], 0.85)
         .to(eye, { open: 0.06, duration: 0.3, ease: "power2.out" }, 0.25)
         .to(eye, { open: REST.open, duration: 1, ease: EASE_LID }, 0.85)
         .to(eye, { pupil: REST.pupil, duration: 1.5, ease: "power2.out" }, 1.1)
@@ -73,9 +77,20 @@ export function HeroFall() {
         )
         .to(rest, { autoAlpha: 1, duration: 0.7, stagger: 0.07, ease: EASE_OUT }, 1.5);
 
+      // "It waits.": the room goes quiet and a heart beats. "Then it strikes.": the hit, with the candles.
+      let beat = 0;
+      const settle = () => {
+        if (!beat) return;
+        window.clearInterval(beat);
+        beat = 0;
+        play((s) => s.hush(false));
+      };
+      let cross = (_p: number) => {};
+
       // The fall, scrubbed: the same length on a phone as on a computer.
       const tl = gsap.timeline({
         defaults: { ease: "none" },
+        onUpdate: () => cross(tl.progress()),
         scrollTrigger: {
           trigger: el,
           start: "top top",
@@ -127,12 +142,25 @@ export function HeroFall() {
         at += span;
       });
       tl.set({}, {}, 100);
+      cross = moments(
+        [(marks[3] ?? 100) / 100, (marks[4] ?? 100) / 100],
+        (i) => {
+          settle();
+          if (i === 1) return play((s) => (s.hush(false), s.strike(1)));
+          const thud = () => play((s) => s.heartbeat(0));
+          play((s) => s.hush(true));
+          thud();
+          beat = window.setInterval(thud, 1150);
+        },
+        settle,
+      );
       // on a phone one flick crosses several marks: the sentences play on the clock, and none is skipped
       const spoken = small
         ? captionClock(tl, lines, marks, (el, t) => setLid(el, t, 125))
         : undefined;
 
       return () => {
+        settle();
         spoken?.();
         clear();
       };

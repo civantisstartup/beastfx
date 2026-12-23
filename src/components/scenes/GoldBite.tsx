@@ -1,15 +1,15 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { LazyMount } from "@/components/frame/LazyMount";
 import { SlitRange } from "@/components/frame/SlitRange";
 import { Eye } from "@/components/webgl/eye/Eye";
 import { createEyeState } from "@/components/webgl/eye/eyeState";
 import { defaultPreset, presets } from "@/content/facts";
+import { sound } from "@/lib/beast/soundscape";
 import { biteOf, biteSize, biteStep, isLastBite } from "@/lib/bite";
 import { EASE_LID, gsap, useGSAP } from "@/lib/gsap";
 import { useMotionOff } from "@/lib/motion";
 import { lidReveal } from "@/lib/reveal";
-import { setPulse } from "@/lib/sound";
 
 const NAMES = presets.map((p) => p.name);
 
@@ -29,9 +29,28 @@ export function GoldBite() {
     { scope: root, dependencies: [calm], revertOnUpdate: true },
   );
 
+  // the heart beats while the dial is on screen, faster at each level. Not in the calm version.
+  const seen = useRef(false);
+  const chosen = useRef(level);
+  useEffect(() => {
+    const el = root.current;
+    if (!el || calm) return undefined;
+    const io = new IntersectionObserver((entries) => {
+      seen.current = entries.some((e) => e.isIntersecting);
+      sound.heart(seen.current ? chosen.current : null);
+    });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      seen.current = false;
+      sound.heart(null);
+    };
+  }, [calm]);
+
   useGSAP(
     () => {
-      setPulse(level);
+      chosen.current = level;
+      if (seen.current) sound.heart(level);
       gsap.killTweensOf(eye);
       if (calm) Object.assign(eye, biteOf(level));
       else gsap.to(eye, { ...biteOf(level), duration: 0.7, ease: EASE_LID });

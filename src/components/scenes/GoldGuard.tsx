@@ -7,6 +7,7 @@ import { GUARD_FROM, GUARD_LIMIT, GUARD_TOUCH, guardCandles } from "@/lib/guard"
 import { setLid } from "@/lib/lid";
 import { useMotionOff } from "@/lib/motion";
 import { usePhone } from "@/lib/phone";
+import { play } from "@/lib/score";
 
 /** Chapter 4: Drawdown Guard. A protection the owner sets, so it has its own scene. */
 export function GoldGuard() {
@@ -27,7 +28,12 @@ export function GoldGuard() {
         delete el.dataset["shut"];
       };
       clear();
-      const candles = createCandles(canvas, { ...guardCandles(phone), still: calm });
+      const drawn = guardCandles(phone);
+      const candles = createCandles(canvas, {
+        ...drawn,
+        still: calm,
+        onClose: (i, up, pan) => play((s) => s.candle(up, (drawn.series[i]?.[3] ?? 0) / 250, pan)),
+      });
       // the candles only move while the scene is on screen
       const io = new IntersectionObserver((entries) =>
         candles.setVisible(entries.some((e) => e.isIntersecting)),
@@ -79,6 +85,7 @@ export function GoldGuard() {
           el.dataset["shut"] = now ? "1" : "0";
           if (now) {
             shut.play();
+            play((s) => s.limit());
             buzz(60);
           } else shut.reverse();
         },

@@ -3,7 +3,7 @@
 - [x] Part 1: the robot names cast in gold.
 - [x] Part 2: candlesticks (the limit, one shot, eleven markets).
 - [x] Part 3: the phone. Checked in a 390 × 844 emulation only: a real phone still has to confirm sharpness, heat, tilt and vibration.
-- [ ] Part 4: sound. Waits for the client.
+- [x] Part 4: sound. Checked by measuring the audio in a test browser at 1440 × 900 and 390 × 844: nobody has listened to it yet, and the iPhone checks (one tap, back after switching apps) need a real iPhone.
 - [ ] Part 5: the best of the record. Waits for the client.
 
 # Phase 6

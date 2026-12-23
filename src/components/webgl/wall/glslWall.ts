@@ -1,5 +1,9 @@
 import { COMMON } from "../eye/glslCommon";
 
+import { FALL_BACK, FALL_FLASH, FALL_GROW, FALL_LAND, FALL_SECONDS } from "./wallModel";
+
+const f = (v: number) => v.toFixed(5);
+
 /** The wall of scales: upright lenses in staggered rows, each one overlapping the row below. Lit by the torch only. */
 export const WALL_FRAG = /* glsl */ `#version 300 es
 precision highp float;
@@ -8,6 +12,7 @@ uniform vec4 uBox;    /* left, top, width and height of one cell, in pixels, y f
 uniform vec3 uLight;  /* x, y from the top, strength */
 uniform vec3 uEye;    /* column, row, how open */
 uniform float uTime;
+uniform float uFall;  /* seconds since the scales began to fall into place */
 uniform vec3 uC0, uC1, uC2, uC3;
 uniform sampler2D uData;
 out vec4 outColor;
@@ -16,11 +21,25 @@ const float B = 1.14;
 const vec3 TORCH = vec3(.92, .80, .62);
 const vec3 NIGHT = vec3(5., 4., 3.) / 255.;
 
+/* seconds since this scale landed: columns land from left to right (wallModel.ts, landAt) */
+float landed(vec2 id){
+  float x = clamp((id.x + .5 * mod(id.y, 2.)) / (uGrid.x - .5), 0., 1.);
+  return uFall - ${f(FALL_SECONDS)} * pow(x, .72);
+}
+/* from nothing, a little too large, then its size (wallModel.ts, fallSize) */
+float sizeAt(float t){
+  float u = clamp(t / ${f(FALL_GROW)} + ${f(FALL_LAND)}, 0., 1.) - 1.;
+  return 1. + ${f(FALL_BACK + 1)} * u * u * u + ${f(FALL_BACK)} * u * u;
+}
+
 bool scaleAt(vec2 g, float r, out vec2 q, out vec2 id, out float ins){
   float xs = g.x - .5 * mod(r, 2.);
   float c = floor(xs);
   id = vec2(c, r);
+  float s = sizeAt(landed(id));
   q = vec2((xs - c - .5) * 2., (g.y - r - .5) / B);
+  if (s < .004){ ins = -1.; return false; }
+  q /= vec2(min(s, 1.), s);
   float w = 1. - q.y * q.y;
   ins = w - abs(q.x);
   return ins > 0. && c >= 0. && c < uGrid.x && r >= 0. && r < uGrid.y;
@@ -43,6 +62,9 @@ void main(){
     float shade = id.y < .5 ? 1. : 1. - .82 * smoothstep(-.34, 0., insA);
     vec4 d = texture(uData, (id + .5) / uGrid);
     float alive = d.r, glow = d.g, open = d.b, rnd = d.a;
+    /* it catches the light as it lands */
+    float since = landed(id);
+    glow = max(glow, step(0., since) * max(0., 1. - since / ${f(FALL_FLASH)}) * .8);
     float w = max(1. - q.y * q.y, 1e-3);
     float u = q.x / w;
     float dome = sqrt(max(1. - u * u, 0.));

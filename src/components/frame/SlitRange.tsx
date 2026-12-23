@@ -1,5 +1,7 @@
 import type { CSSProperties } from "react";
 
+import { playAlways } from "@/lib/score";
+
 import { Slit } from "./Slit";
 
 type Props = { label: string; names: string[]; value: number; onChange: (value: number) => void };
@@ -23,7 +25,13 @@ export function SlitRange({ label, names, value, onChange }: Props) {
         value={value}
         aria-label={label}
         aria-valuetext={names[value]}
-        onChange={(e) => onChange(Number(e.target.value))}
+        onChange={(e) => {
+          const next = Number(e.target.value);
+          const r = e.currentTarget.getBoundingClientRect();
+          const x = (r.left + ((next + 0.5) / names.length) * r.width) / Math.max(window.innerWidth, 1);
+          playAlways((s) => s.lid(true, 0.35, x * 2 - 1));
+          onChange(next);
+        }}
       />
     </div>
   );
