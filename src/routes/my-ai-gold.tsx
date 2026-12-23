@@ -1,6 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { EmptyPage } from "@/components/frame/EmptyPage";
+import { FiveGates } from "@/components/scenes/FiveGates";
+import { GoldBite } from "@/components/scenes/GoldBite";
+import { GoldGuard } from "@/components/scenes/GoldGuard";
+import { GoldHunt } from "@/components/scenes/GoldHunt";
+import { GoldWall } from "@/components/scenes/GoldWall";
+import { RobotPage } from "@/components/scenes/RobotPage";
+import { StudyExam } from "@/components/scenes/StudyExam";
+import { Versions } from "@/components/scenes/Versions";
 
 const title = "My AI Gold: gold trading robot for MetaTrader";
 const description =
@@ -21,5 +28,26 @@ export const Route = createFileRoute("/my-ai-gold")({
 });
 
 function Page() {
-  return <EmptyPage title="My AI Gold" world="gold" />;
+  return (
+    <RobotPage
+      slug="my-ai-gold"
+      intro={{
+        metalName: "My AI Gold",
+        phoneLines: ["My AI", "Gold"],
+        hook: "Hunts one thing.",
+        lead: "Gold, on the one-hour chart. Ten strategies, seven risk levels, and limits that you set.",
+      }}
+      scenes={
+        <>
+          <GoldWall />
+          <FiveGates />
+          <GoldHunt />
+          <GoldBite />
+          <GoldGuard />
+        </>
+      }
+      afterLive={<StudyExam />}
+      beforeEnd={<Versions />}
+    />
+  );
 }

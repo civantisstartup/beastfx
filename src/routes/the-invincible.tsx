@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { EmptyPage } from "@/components/frame/EmptyPage";
+import { Instincts } from "@/components/scenes/Instincts";
+import { OneShot } from "@/components/scenes/OneShot";
+import { RobotPage } from "@/components/scenes/RobotPage";
 
 const title = "The Invincible: gold robot, one trade at a time";
 const description =
@@ -21,5 +23,21 @@ export const Route = createFileRoute("/the-invincible")({
 });
 
 function Page() {
-  return <EmptyPage title="The Invincible" world="ember" />;
+  return (
+    <RobotPage
+      slug="the-invincible"
+      intro={{
+        metalName: "The Invincible",
+        phoneLines: ["The", "Invincible"],
+        hook: "One shot at a time.",
+        lead: "Gold, on the thirty-minute chart. One position, one stop, one target. Then it waits for the next setup.",
+      }}
+      scenes={
+        <>
+          <OneShot />
+          <Instincts />
+        </>
+      }
+    />
+  );
 }

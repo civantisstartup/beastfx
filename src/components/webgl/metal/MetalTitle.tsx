@@ -12,10 +12,12 @@ type Props = {
   metal: Metal;
   still: boolean;
   as?: "h1" | "h2";
+  /** The light crosses the name once on arrival. */
+  sweep?: boolean;
 };
 
 /** A robot's name machined out of metal. Barely visible in the dark: light crosses it, or the pointer carries it. */
-export function MetalTitle({ name, heading, phoneLines, metal, still, as: Tag = "h2" }: Props) {
+export function MetalTitle({ name, heading, phoneLines, metal, still, as: Tag = "h2", sweep = false }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [near, setNear] = useState(false);
@@ -52,7 +54,7 @@ export function MetalTitle({ name, heading, phoneLines, metal, still, as: Tag = 
     void import("./metalRenderer").then((m) => {
       if (dead) return;
       try {
-        r = m.createMetalRenderer(el, phone && first && second ? [first.toUpperCase(), second.toUpperCase()] : [name.toUpperCase()], metal, still);
+        r = m.createMetalRenderer(el, phone && first && second ? [first.toUpperCase(), second.toUpperCase()] : [name.toUpperCase()], metal, still, sweep);
       } catch (err) {
         console.warn(err);
       }
@@ -66,7 +68,7 @@ export function MetalTitle({ name, heading, phoneLines, metal, still, as: Tag = 
       document.removeEventListener("visibilitychange", sync);
       r?.destroy();
     };
-  }, [near, phone, name, first, second, metal, still]);
+  }, [near, phone, name, first, second, metal, still, sweep]);
 
   return (
     <div ref={box} className={phoneLines ? "metal" : "metal metal-one"}>

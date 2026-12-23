@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { LiveWidget } from "@/components/frame/LiveWidget";
 import { MonthBars } from "@/components/frame/MonthBars";
@@ -6,18 +6,21 @@ import { Quote } from "@/components/frame/Quote";
 import { RiskLine } from "@/components/frame/RiskLine";
 import { SlitPicker } from "@/components/frame/SlitPicker";
 import { accounts, accountUrl, asOf, featured, longDate, noteOf, sinceOf } from "@/content/facts";
-import { accountGroups, figuresFresh, percent } from "@/lib/accounts";
-import { robotOf, usd } from "@/lib/format";
+import { accountGroups, percent } from "@/lib/accounts";
+import { robotOf, type RobotSlug, usd } from "@/lib/format";
+import { useFresh } from "@/lib/fresh";
 import { useMotionOff } from "@/lib/motion";
 
-const GROUPS = accountGroups().filter((g) => g.accounts.length);
 
-/** Chapter 7: the nine live accounts, one open at a time. Growth never stands without its drawdown. */
-export function LiveAccounts() {
+/**
+ * Chapter 7: the live accounts, one open at a time. Growth never stands without its drawdown.
+ * "only" limits it to one robot's accounts, on that robot's page.
+ */
+export function LiveAccounts({ only }: { only?: RobotSlug }) {
   const calm = useMotionOff();
-  const [id, setId] = useState(featured.home);
-  const [fresh, setFresh] = useState(true);
-  useEffect(() => setFresh(figuresFresh()), []);
+  const [id, setId] = useState(featured[only ?? "home"]);
+  const fresh = useFresh();
+  const GROUPS = accountGroups().filter((g) => g.accounts.length && (!only || g.robot.slug === only));
   const account = accounts.find((a) => a.id === id) ?? accounts[0];
   const robot = robotOf(account.robot);
   const note = noteOf(account);
@@ -29,10 +32,12 @@ export function LiveAccounts() {
           <h2 id="live-title" className="t-title">
             Your turn to watch.
           </h2>
-          <p className="t-lead ash">
-            Nine live accounts, run with the developer’s own money and recorded by MQL5, trade by trade. Open any of
-            them.
-          </p>
+          {only ? null : (
+            <p className="t-lead ash">
+              Nine live accounts, run with the developer’s own money and recorded by MQL5, trade by trade. Open any of
+              them.
+            </p>
+          )}
           <div className="live-now" aria-live="polite">
             <p className="t-subtitle live-robot">{robot.name}</p>
             <p className="t-body">
@@ -70,7 +75,7 @@ export function LiveAccounts() {
         </div>
         <div className="live-side">
           <SlitPicker
-            name="live-account"
+            name={`live-account-${only ?? "home"}`}
             legend="Live account"
             groups={GROUPS.map((g) => g.accounts.map((a) => ({ value: String(a.id), label: "", hint: `${g.robot.name}, ${a.name}, ${a.broker}` })))}
             captions={GROUPS.map((g) => g.robot.name)}
@@ -82,7 +87,7 @@ export function LiveAccounts() {
           <RiskLine />
         </div>
       </section>
-      <Quote text="The real question is how these systems perform in actual live trading over an extended period." date="13 December 2026" />
+      {only ? null : <Quote text="The real question is how these systems perform in actual live trading over an extended period." date="13 December 2026" />}
     </>
   );
 }

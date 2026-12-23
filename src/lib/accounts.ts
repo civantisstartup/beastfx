@@ -32,3 +32,24 @@ export const figuresFresh = () => isFresh(asOf);
 
 /** The holiday notice removes itself after its date. */
 export const noticeShown = (now: number) => now <= Date.parse(`${notice.until}T23:59:59Z`);
+
+type AccountLike = (typeof accounts)[number];
+
+/** "42 of 57": trades won, computed from the number of trades and the share won. */
+export const wonOf = (a: AccountLike) => `${Math.round((a.trades * a.won) / 100)} of ${a.trades}`;
+
+export const SORTS = ["age", "growth", "drawdown"] as const;
+export type Sort = (typeof SORTS)[number];
+
+/** Oldest first, highest growth first, or deepest drawdown first. */
+export function sortAccounts(list: AccountLike[], sort: Sort): AccountLike[] {
+  const by: Record<Sort, (a: AccountLike, b: AccountLike) => number> = {
+    age: (a, b) => a.first.localeCompare(b.first),
+    growth: (a, b) => b.growth - a.growth,
+    drawdown: (a, b) => b.drawdown - a.drawdown,
+  };
+  return [...list].sort(by[sort]);
+}
+
+/** How many times larger the average win is than the average loss. */
+export const winToLoss = (a: AccountLike) => a.avgWin / Math.abs(a.avgLoss);

@@ -1,12 +1,21 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { EmptyPage } from "@/components/frame/EmptyPage";
+import { LiveBoard } from "@/components/scenes/LiveBoard";
+import { type Sort, SORTS } from "@/lib/accounts";
+import type { RobotSlug } from "@/lib/format";
 
 const title = "Beast FX live accounts, month by month";
 const description =
   "Nine live accounts, three robots, different risk levels. MQL5 keeps the score, trade by trade and month by month. Open any of them.";
 
+const SLUGS: RobotSlug[] = ["my-ai-gold", "the-invincible", "unstoppable-portfolio"];
+
 export const Route = createFileRoute("/live")({
+  validateSearch: (search: Record<string, unknown>): { robot?: RobotSlug; sort?: Sort } => {
+    const robot = SLUGS.find((s) => s === search["robot"]);
+    const sort = SORTS.find((s) => s === search["sort"]);
+    return { ...(robot ? { robot } : {}), ...(sort && sort !== "age" ? { sort } : {}) };
+  },
   head: () => ({
     meta: [
       { title },
@@ -21,5 +30,14 @@ export const Route = createFileRoute("/live")({
 });
 
 function Page() {
-  return <EmptyPage title="On the record." />;
+  const { robot, sort } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  return (
+    <LiveBoard
+      robot={robot}
+      sort={sort ?? "age"}
+      onRobot={(next) => void navigate({ to: ".", search: (prev) => ({ ...(prev.sort ? { sort: prev.sort } : {}), ...(next ? { robot: next } : {}) }), replace: true, resetScroll: false, viewTransition: false })}
+      onSort={(next) => void navigate({ to: ".", search: (prev) => ({ ...(prev.robot ? { robot: prev.robot } : {}), ...(next === "age" ? {} : { sort: next }) }), replace: true, resetScroll: false, viewTransition: false })}
+    />
+  );
 }

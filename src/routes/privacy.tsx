@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { EmptyPage } from "@/components/frame/EmptyPage";
+import { ClientField } from "@/components/frame/ClientField";
+import { TextPage } from "@/components/frame/TextPage";
 
 const title = "Privacy: Beast FX";
 const description =
@@ -20,6 +21,22 @@ export const Route = createFileRoute("/privacy")({
   component: Page,
 });
 
+const SECTIONS = [
+  {
+    title: "Who is responsible",
+    body: (
+      <>
+        <ClientField label="Legal entity" />
+        <ClientField label="Address" />
+        <ClientField label="Contact for privacy requests" />
+      </>
+    ),
+  },
+  { title: "What this site keeps in your browser", body: "One choice: motion on or off, when you use the switch in the footer. It stays in your browser." },
+  { title: "Live data from MQL5", body: "The live widget of an account loads from MQL5 only after you press “Load live data from MQL5”. Until then, MQL5 receives nothing from this site about you." },
+  { title: "Hosting, logs and your rights", body: <ClientField label="Hosting provider, server logs, retention and rights" /> },
+];
+
 function Page() {
-  return <EmptyPage title="Privacy" />;
+  return <TextPage title="Privacy" sections={SECTIONS} />;
 }

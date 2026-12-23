@@ -5,7 +5,7 @@ import { LazyMount } from "@/components/frame/LazyMount";
 import { RiskLine } from "@/components/frame/RiskLine";
 import { Eye } from "@/components/webgl/eye/Eye";
 import { createEyeState } from "@/components/webgl/eye/eyeState";
-import { robotOf } from "@/lib/format";
+import { robotOf, type RobotSlug } from "@/lib/format";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { useMotionOff } from "@/lib/motion";
 import { lidReveal } from "@/lib/reveal";
@@ -13,7 +13,8 @@ import { lidReveal } from "@/lib/reveal";
 const OPEN = 0.9;
 
 /** Chapter 11: the last look. At the very bottom the lids close, and the last line of light is the footer's top border. */
-export function LastLook() {
+export function LastLook({ slug = "my-ai-gold" }: { slug?: RobotSlug }) {
+  const robot = robotOf(slug);
   const calm = useMotionOff();
   const root = useRef<HTMLElement>(null);
   const eye = useMemo(() => createEyeState({ open: OPEN, pupil: 0.3, cy: 0.2 }), []);
@@ -45,9 +46,9 @@ export function LastLook() {
   );
 
   return (
-    <section ref={root} className="last" data-world="gold" data-robot="my-ai-gold" aria-labelledby="last-title">
+    <section ref={root} className="last" data-world={robot.world} data-robot={robot.slug} aria-labelledby="last-title">
       <LazyMount className="last-eye">
-        <Eye state={eye} palette="gold" mode={calm ? "still" : "live"} className="block h-full w-full" />
+        <Eye state={eye} palette={robot.world} mode={calm ? "still" : "live"} className="block h-full w-full" />
       </LazyMount>
       <div className="last-copy gutter">
         <h2 id="last-title" className="t-statement" data-lid="125">
@@ -55,8 +56,8 @@ export function LastLook() {
         </h2>
         <p className="t-lead">The demo is free. The results are public. The decision is yours.</p>
         <div className="offer-actions">
-          <a className="pill pill-gold" href={robotOf("my-ai-gold").url} target="_blank" rel="noopener noreferrer">
-            Try My AI Gold for free
+          <a className="pill pill-gold" href={robot.url} target="_blank" rel="noopener noreferrer">
+            {slug === "my-ai-gold" ? "Try My AI Gold for free" : "Try the free demo"}
           </a>
           <Link className="pill pill-line" to="/live">
             See the live accounts

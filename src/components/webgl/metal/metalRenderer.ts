@@ -20,7 +20,8 @@ const FONT = (px: number) => `860 expanded ${px}px "Archivo Variable"`;
 export type MetalRenderer = { setVisible: (v: boolean) => void; destroy: () => void };
 
 /** Returns null without WebGL2: the caller shows the real heading instead. */
-export function createMetalRenderer(canvas: HTMLCanvasElement, lines: string[], metal: Metal, still: boolean): MetalRenderer | null {
+/** sweep: the light crosses the name once when it first shows, before the scroll and the pointer take over. */
+export function createMetalRenderer(canvas: HTMLCanvasElement, lines: string[], metal: Metal, still: boolean, sweep = false): MetalRenderer | null {
   const gl = canvas.getContext("webgl2", { antialias: false, alpha: true, premultipliedAlpha: true });
   if (!gl) return null;
   bindPointer();
@@ -33,6 +34,7 @@ export function createMetalRenderer(canvas: HTMLCanvasElement, lines: string[], 
   let last = 0;
   let bevel = 4;
   let drawn = "";
+  let began = 0;
   let rect = canvas.getBoundingClientRect();
   const light = { x: -rect.width, y: rect.height * 0.35 };
 
@@ -119,12 +121,15 @@ export function createMetalRenderer(canvas: HTMLCanvasElement, lines: string[], 
     const held = !pointer.touch && pointer.seen && now - pointer.movedAt < 2600;
     let lx = (-0.2 + 1.4 * pass) * rect.width;
     let ly = rect.height * 0.3;
+    if (sweep && !still && !began) began = now;
+    const crossing = sweep && !still && now - began < 1700;
     if (still) lx = rect.width * 0.3;
-    else if (held) {
+    else if (crossing) lx = (-0.25 + 1.5 * ((now - began) / 1700)) * rect.width;
+    else if (held && !crossing) {
       lx = pointer.x - rect.left;
       ly = pointer.y - rect.top;
     }
-    const k = still ? 1 : 1 - Math.exp(-dt / (held ? 0.08 : 0.3));
+    const k = still || crossing ? 1 : 1 - Math.exp(-dt / (held ? 0.08 : 0.3));
     light.x += (lx - light.x) * k;
     light.y += (ly - light.y) * k;
     const sig = `${canvas.width}|${light.x.toFixed(1)}|${light.y.toFixed(1)}`;

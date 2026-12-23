@@ -12,6 +12,8 @@ export const getLenis = (): Lenis | null => lenis;
 export function scrollToId(id: string): void {
   const el = document.getElementById(id);
   if (!el) return;
-  if (lenis) lenis.scrollTo(el, { duration: 2.4 });
+  const l = lenis;
+  // pinned scenes on the way can move the target: once arrived, land exactly on it
+  if (l) l.scrollTo(el, { duration: 2.4, onComplete: () => Math.abs(el.getBoundingClientRect().top) > 4 && l.scrollTo(el, { immediate: true, force: true }) });
   else el.scrollIntoView();
 }

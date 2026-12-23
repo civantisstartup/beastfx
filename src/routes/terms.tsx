@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { EmptyPage } from "@/components/frame/EmptyPage";
+import { ClientField } from "@/components/frame/ClientField";
+import { TextPage } from "@/components/frame/TextPage";
 
 const title = "Terms: Beast FX";
 const description =
@@ -20,6 +21,22 @@ export const Route = createFileRoute("/terms")({
   component: Page,
 });
 
+const SECTIONS = [
+  {
+    title: "Who runs this site",
+    body: (
+      <>
+        <ClientField label="Legal entity" />
+        <ClientField label="Address" />
+        <ClientField label="Contact" />
+      </>
+    ),
+  },
+  { title: "What is sold, and where", body: "Beast FX sells software through MQL5. Nothing is sold on this site: every buy or demo button opens the product page on MQL5." },
+  { title: "Terms of use", body: <ClientField label="Terms of use of this site" /> },
+  { title: "Trademarks", body: "MetaTrader and MQL5 are trademarks of MetaQuotes Ltd, which is not affiliated with Beast FX." },
+];
+
 function Page() {
-  return <EmptyPage title="Terms" />;
+  return <TextPage title="Terms" sections={SECTIONS} />;
 }
