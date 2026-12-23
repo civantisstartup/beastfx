@@ -39,7 +39,9 @@ describe("the ten strategies", () => {
 
   it("gives no fixed value to the two that follow volatility", () => {
     for (const n of ["03", "07"]) {
-      expect(endsWhen(strategy(n))).toBe("Target and stop follow gold’s volatility, with a cap on the stop");
+      expect(endsWhen(strategy(n))).toBe(
+        "Target and stop follow gold’s volatility, with a cap on the stop",
+      );
       expect(tradeOf(strategy(n)).fixed).toBe(false);
     }
   });
@@ -63,14 +65,46 @@ describe("the risk dial", () => {
   });
 
   it("gives the step and the position size of each preset", () => {
-    expect(presets.map((_, i) => biteStep(i))).toEqual(["$3,000", "$2,500", "$1,500", "$1,000", "$750", "$500", "$300"]);
-    expect(presets.map((_, i) => biteSize(i))).toEqual(["The smallest", "1.2 times PROP", "2 times PROP", "3 times PROP", "4 times PROP", "6 times PROP", "10 times PROP"]);
+    expect(presets.map((_, i) => biteStep(i))).toEqual([
+      "$3,000",
+      "$2,500",
+      "$1,500",
+      "$1,000",
+      "$750",
+      "$500",
+      "$300",
+    ]);
+    expect(presets.map((_, i) => biteSize(i))).toEqual([
+      "The smallest",
+      "1.2 times PROP",
+      "2 times PROP",
+      "3 times PROP",
+      "4 times PROP",
+      "6 times PROP",
+      "10 times PROP",
+    ]);
   });
 });
 
 describe("the offer block", () => {
   it("is built from facts, with no rating when there is none", () => {
-    expect(offerLine(robots[0])).toBe("$899.95, or $499.95 for one year. Rated 4.47 out of 5 from 37 reviews, 14,441 demos downloaded. MQL5, 22 December 2026.");
-    expect(offerLine(robots[2])).toBe("$399, or $299 for one year. 336 demos downloaded. MQL5, 22 December 2026.");
+    expect(offerLine(robots[0])).toBe(
+      "$899.95, or $499.95 for one year. Rated 4.47 out of 5 from 37 reviews, 14,441 demos downloaded. MQL5, 22 December 2026.",
+    );
+    expect(offerLine(robots[2])).toBe(
+      "$399, or $299 for one year. 336 demos downloaded. MQL5, 22 December 2026.",
+    );
+  });
+});
+
+describe("the heartbeat of the sound switch", () => {
+  it("quickens with every step of the risk dial", async () => {
+    const { beatGap, bpmOf, REST_BPM, TOP_BPM } = await import("@/lib/pulse");
+    expect(bpmOf(0)).toBe(REST_BPM);
+    expect(bpmOf(presets.length - 1)).toBe(TOP_BPM);
+    for (let i = 1; i < presets.length; i++) {
+      expect(bpmOf(i)).toBeGreaterThan(bpmOf(i - 1));
+      expect(beatGap(i)).toBeLessThan(beatGap(i - 1));
+    }
   });
 });

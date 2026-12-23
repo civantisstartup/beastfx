@@ -1,5 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { NotFound } from "@/components/frame/NotFound";
+import { PageError } from "@/components/frame/PageError";
+import { shareMeta } from "@/lib/share";
 import { Convergence } from "@/components/scenes/Convergence";
 import { RobotPage } from "@/components/scenes/RobotPage";
 import { WinLoss } from "@/components/scenes/WinLoss";
@@ -17,9 +20,12 @@ export const Route = createFileRoute("/unstoppable-portfolio")({
       { property: "og:description", content: description },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      ...shareMeta(),
     ],
   }),
   component: Page,
+  errorComponent: PageError,
+  notFoundComponent: NotFound,
 });
 
 function Page() {

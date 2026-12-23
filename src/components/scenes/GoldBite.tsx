@@ -9,6 +9,7 @@ import { biteOf, biteSize, biteStep, isLastBite } from "@/lib/bite";
 import { EASE_LID, gsap, useGSAP } from "@/lib/gsap";
 import { useMotionOff } from "@/lib/motion";
 import { lidReveal } from "@/lib/reveal";
+import { setPulse } from "@/lib/sound";
 
 const NAMES = presets.map((p) => p.name);
 
@@ -30,6 +31,7 @@ export function GoldBite() {
 
   useGSAP(
     () => {
+      setPulse(level);
       gsap.killTweensOf(eye);
       if (calm) Object.assign(eye, biteOf(level));
       else gsap.to(eye, { ...biteOf(level), duration: 0.7, ease: EASE_LID });
@@ -38,9 +40,20 @@ export function GoldBite() {
   );
 
   return (
-    <section ref={root} className="bite" data-world={world} data-level={level} aria-label="Risk levels">
+    <section
+      ref={root}
+      className="bite"
+      data-world={world}
+      data-level={level}
+      aria-label="Risk levels"
+    >
       <LazyMount className="bite-eye">
-        <Eye state={eye} palette={world} mode={calm ? "still" : "live"} className="block h-full w-full" />
+        <Eye
+          state={eye}
+          palette={world}
+          mode={calm ? "still" : "live"}
+          className="block h-full w-full"
+        />
       </LazyMount>
       <div className="bite-copy gutter">
         <h3 className="t-title bite-title" data-lid="118">

@@ -1,5 +1,6 @@
 import { EASE_LID, gsap, ScrollTrigger } from "./gsap";
 import { setLid } from "./lid";
+import { breath } from "./sound";
 
 /**
  * Opens every [data-lid] inside "scope" as a lens when it arrives, in 500ms, while its letters widen
@@ -19,7 +20,12 @@ export function lidReveal(scope: HTMLElement): () => void {
       onUpdate: () => setLid(el, p.t, width),
       onComplete: () => el.removeAttribute("style"),
     });
-    ScrollTrigger.create({ trigger: el, start: "top 88%", once: true, onEnter: () => tween.play() });
+    ScrollTrigger.create({
+      trigger: el,
+      start: "top 88%",
+      once: true,
+      onEnter: () => (breath(), tween.play()),
+    });
   });
   return () => els.forEach((el) => el.removeAttribute("style"));
 }

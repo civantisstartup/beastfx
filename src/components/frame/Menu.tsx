@@ -8,6 +8,7 @@ import { EASE_LID, gsap, useGSAP } from "@/lib/gsap";
 import { lidAt } from "@/lib/lid";
 import { useMotionOff } from "@/lib/motion";
 import { getLenis, scrollToId } from "@/lib/scroll";
+import { breath } from "@/lib/sound";
 
 type Props = {
   /** "closing" plays the lens backwards, then calls onClosed. */
@@ -41,13 +42,21 @@ export function Menu({ state, origin, onClose, onClosed }: Props) {
         el.style.clipPath = lidAt(lens.current.t, origin.x, origin.y);
       };
       const to = state === "open" ? 1 : 0;
+      if (to) breath();
       const done = () => state === "closing" && onClosed();
       gsap.killTweensOf(lens.current);
       if (calm) {
         lens.current.t = to;
         paint();
         done();
-      } else gsap.to(lens.current, { t: to, duration: to ? 0.72 : 0.42, ease: EASE_LID, onUpdate: paint, onComplete: done });
+      } else
+        gsap.to(lens.current, {
+          t: to,
+          duration: to ? 0.72 : 0.42,
+          ease: EASE_LID,
+          onUpdate: paint,
+          onComplete: done,
+        });
     },
     { scope: root, dependencies: [state, calm] },
   );
@@ -92,22 +101,50 @@ export function Menu({ state, origin, onClose, onClosed }: Props) {
     if (calm) eye.open = world ? 0.85 : 0.45;
     else gsap.to(eye, { open: world ? 0.85 : 0.45, duration: 0.5, ease: EASE_LID });
   };
-  const watch = (world: EyePalette | null) => ({ onPointerEnter: () => look(world), onFocus: () => look(world) });
+  const watch = (world: EyePalette | null) => ({
+    onPointerEnter: () => look(world),
+    onFocus: () => look(world),
+  });
 
   return (
-    <div ref={root} className="menu" role="dialog" aria-modal="true" aria-label="Menu" data-world={palette} data-lenis-prevent>
+    <div
+      ref={root}
+      className="menu"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Menu"
+      data-world={palette}
+      data-lenis-prevent
+    >
       <div className="menu-eye">
-        <Eye state={eye} palette={palette} mode={calm ? "still" : "live"} className="block h-full w-full" />
+        <Eye
+          state={eye}
+          palette={palette}
+          mode={calm ? "still" : "live"}
+          className="block h-full w-full"
+        />
       </div>
       <nav className="menu-list gutter" aria-label="Menu">
         {robots.map((robot) => (
-          <Link key={robot.slug} to={`/${robot.slug}` as const} className="menu-link" onClick={onClosed} {...watch(robot.world)}>
+          <Link
+            key={robot.slug}
+            to={`/${robot.slug}` as const}
+            className="menu-link"
+            onClick={onClosed}
+            {...watch(robot.world)}
+          >
             {robot.name}
           </Link>
         ))}
         {PLACES.map((place) =>
           "to" in place ? (
-            <Link key={place.label} to={place.to} className="menu-link" onClick={onClosed} {...watch(null)}>
+            <Link
+              key={place.label}
+              to={place.to}
+              className="menu-link"
+              onClick={onClosed}
+              {...watch(null)}
+            >
               {place.label}
             </Link>
           ) : (

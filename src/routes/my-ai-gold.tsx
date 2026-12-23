@@ -1,5 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { NotFound } from "@/components/frame/NotFound";
+import { PageError } from "@/components/frame/PageError";
+import { shareMeta } from "@/lib/share";
 import { FiveGates } from "@/components/scenes/FiveGates";
 import { GoldBite } from "@/components/scenes/GoldBite";
 import { GoldGuard } from "@/components/scenes/GoldGuard";
@@ -22,9 +25,12 @@ export const Route = createFileRoute("/my-ai-gold")({
       { property: "og:description", content: description },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      ...shareMeta(),
     ],
   }),
   component: Page,
+  errorComponent: PageError,
+  notFoundComponent: NotFound,
 });
 
 function Page() {

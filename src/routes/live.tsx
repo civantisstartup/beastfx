@@ -1,5 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { NotFound } from "@/components/frame/NotFound";
+import { PageError } from "@/components/frame/PageError";
+import { shareMeta } from "@/lib/share";
 import { LiveBoard } from "@/components/scenes/LiveBoard";
 import { type Sort, SORTS } from "@/lib/accounts";
 import type { RobotSlug } from "@/lib/format";
@@ -24,9 +27,12 @@ export const Route = createFileRoute("/live")({
       { property: "og:description", content: description },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      ...shareMeta(),
     ],
   }),
   component: Page,
+  errorComponent: PageError,
+  notFoundComponent: NotFound,
 });
 
 function Page() {
@@ -36,8 +42,30 @@ function Page() {
     <LiveBoard
       robot={robot}
       sort={sort ?? "age"}
-      onRobot={(next) => void navigate({ to: ".", search: (prev) => ({ ...(prev.sort ? { sort: prev.sort } : {}), ...(next ? { robot: next } : {}) }), replace: true, resetScroll: false, viewTransition: false })}
-      onSort={(next) => void navigate({ to: ".", search: (prev) => ({ ...(prev.robot ? { robot: prev.robot } : {}), ...(next === "age" ? {} : { sort: next }) }), replace: true, resetScroll: false, viewTransition: false })}
+      onRobot={(next) =>
+        void navigate({
+          to: ".",
+          search: (prev) => ({
+            ...(prev.sort ? { sort: prev.sort } : {}),
+            ...(next ? { robot: next } : {}),
+          }),
+          replace: true,
+          resetScroll: false,
+          viewTransition: false,
+        })
+      }
+      onSort={(next) =>
+        void navigate({
+          to: ".",
+          search: (prev) => ({
+            ...(prev.robot ? { robot: prev.robot } : {}),
+            ...(next === "age" ? {} : { sort: next }),
+          }),
+          replace: true,
+          resetScroll: false,
+          viewTransition: false,
+        })
+      }
     />
   );
 }

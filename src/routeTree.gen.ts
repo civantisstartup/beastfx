@@ -14,6 +14,7 @@ import { Route as LiveRouteImport } from './routes/live'
 import { Route as MyAiGoldRouteImport } from './routes/my-ai-gold'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RiskRouteImport } from './routes/risk'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TheInvincibleRouteImport } from './routes/the-invincible'
 import { Route as UnstoppablePortfolioRouteImport } from './routes/unstoppable-portfolio'
@@ -43,6 +44,11 @@ const RiskRoute = RiskRouteImport.update({
   path: '/risk',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
@@ -65,6 +71,7 @@ export interface FileRoutesByFullPath {
   '/my-ai-gold': typeof MyAiGoldRoute
   '/privacy': typeof PrivacyRoute
   '/risk': typeof RiskRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/the-invincible': typeof TheInvincibleRoute
   '/unstoppable-portfolio': typeof UnstoppablePortfolioRoute
@@ -75,6 +82,7 @@ export interface FileRoutesByTo {
   '/my-ai-gold': typeof MyAiGoldRoute
   '/privacy': typeof PrivacyRoute
   '/risk': typeof RiskRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/the-invincible': typeof TheInvincibleRoute
   '/unstoppable-portfolio': typeof UnstoppablePortfolioRoute
@@ -86,6 +94,7 @@ export interface FileRoutesById {
   '/my-ai-gold': typeof MyAiGoldRoute
   '/privacy': typeof PrivacyRoute
   '/risk': typeof RiskRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/the-invincible': typeof TheInvincibleRoute
   '/unstoppable-portfolio': typeof UnstoppablePortfolioRoute
@@ -98,6 +107,7 @@ export interface FileRouteTypes {
     | '/my-ai-gold'
     | '/privacy'
     | '/risk'
+    | '/sitemap.xml'
     | '/terms'
     | '/the-invincible'
     | '/unstoppable-portfolio'
@@ -108,6 +118,7 @@ export interface FileRouteTypes {
     | '/my-ai-gold'
     | '/privacy'
     | '/risk'
+    | '/sitemap.xml'
     | '/terms'
     | '/the-invincible'
     | '/unstoppable-portfolio'
@@ -118,6 +129,7 @@ export interface FileRouteTypes {
     | '/my-ai-gold'
     | '/privacy'
     | '/risk'
+    | '/sitemap.xml'
     | '/terms'
     | '/the-invincible'
     | '/unstoppable-portfolio'
@@ -129,6 +141,7 @@ export interface RootRouteChildren {
   MyAiGoldRoute: typeof MyAiGoldRoute
   PrivacyRoute: typeof PrivacyRoute
   RiskRoute: typeof RiskRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   TheInvincibleRoute: typeof TheInvincibleRoute
   UnstoppablePortfolioRoute: typeof UnstoppablePortfolioRoute
@@ -171,6 +184,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RiskRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/terms': {
       id: '/terms'
       path: '/terms'
@@ -201,6 +221,7 @@ const rootRouteChildren: RootRouteChildren = {
   MyAiGoldRoute: MyAiGoldRoute,
   PrivacyRoute: PrivacyRoute,
   RiskRoute: RiskRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
   TheInvincibleRoute: TheInvincibleRoute,
   UnstoppablePortfolioRoute: UnstoppablePortfolioRoute,

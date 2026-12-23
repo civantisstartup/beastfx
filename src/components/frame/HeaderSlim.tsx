@@ -5,6 +5,7 @@ import { robotOf, type RobotSlug } from "@/lib/format";
 
 import { Logo } from "./Logo";
 import { Menu } from "./Menu";
+import { SoundSwitch } from "./SoundSwitch";
 
 /** The robot on screen: the chapter or page that holds the middle of the screen. My AI Gold when there is none. */
 function robotOnScreen(): RobotSlug {
@@ -49,7 +50,11 @@ export function HeaderSlim() {
 
   const openMenu = () => {
     const r = button.current?.getBoundingClientRect();
-    if (r) setOrigin({ x: ((r.left + r.width / 2) / window.innerWidth) * 100, y: ((r.top + r.height / 2) / window.innerHeight) * 100 });
+    if (r)
+      setOrigin({
+        x: ((r.left + r.width / 2) / window.innerWidth) * 100,
+        y: ((r.top + r.height / 2) / window.innerHeight) * 100,
+      });
     setMenu("open");
   };
   const close = useCallback(() => setMenu((m) => (m === "open" ? "closing" : m)), []);
@@ -61,18 +66,34 @@ export function HeaderSlim() {
       <header className={`header-slim ${up ? "is-up" : ""}`} inert={!up}>
         <Logo />
         <nav className="header-slim-nav" aria-label="Main">
-          <button ref={button} type="button" className="header-slim-link" aria-haspopup="dialog" aria-expanded={menu === "open"} onClick={openMenu}>
+          <button
+            ref={button}
+            type="button"
+            className="header-slim-link"
+            aria-haspopup="dialog"
+            aria-expanded={menu === "open"}
+            onClick={openMenu}
+          >
             Robots
           </button>
           <Link to="/live" className="header-slim-link header-slim-live">
             Live accounts
           </Link>
-          <a className="pill pill-gold" href={robotOf(slug).url} target="_blank" rel="noopener noreferrer" data-demo={slug}>
+          <SoundSwitch />
+          <a
+            className="pill pill-gold"
+            href={robotOf(slug).url}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-demo={slug}
+          >
             Try the free demo
           </a>
         </nav>
       </header>
-      {menu === "closed" ? null : <Menu state={menu} origin={origin} onClose={close} onClosed={closed} />}
+      {menu === "closed" ? null : (
+        <Menu state={menu} origin={origin} onClose={close} onClosed={closed} />
+      )}
     </>
   );
 }
