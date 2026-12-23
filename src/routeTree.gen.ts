@@ -10,33 +10,128 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as LiveRouteImport } from './routes/live'
+import { Route as MyAiGoldRouteImport } from './routes/my-ai-gold'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as RiskRouteImport } from './routes/risk'
+import { Route as TermsRouteImport } from './routes/terms'
+import { Route as TheInvincibleRouteImport } from './routes/the-invincible'
+import { Route as UnstoppablePortfolioRouteImport } from './routes/unstoppable-portfolio'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LiveRoute = LiveRouteImport.update({
+  id: '/live',
+  path: '/live',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MyAiGoldRoute = MyAiGoldRouteImport.update({
+  id: '/my-ai-gold',
+  path: '/my-ai-gold',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RiskRoute = RiskRouteImport.update({
+  id: '/risk',
+  path: '/risk',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TheInvincibleRoute = TheInvincibleRouteImport.update({
+  id: '/the-invincible',
+  path: '/the-invincible',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UnstoppablePortfolioRoute = UnstoppablePortfolioRouteImport.update({
+  id: '/unstoppable-portfolio',
+  path: '/unstoppable-portfolio',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/live': typeof LiveRoute
+  '/my-ai-gold': typeof MyAiGoldRoute
+  '/privacy': typeof PrivacyRoute
+  '/risk': typeof RiskRoute
+  '/terms': typeof TermsRoute
+  '/the-invincible': typeof TheInvincibleRoute
+  '/unstoppable-portfolio': typeof UnstoppablePortfolioRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/live': typeof LiveRoute
+  '/my-ai-gold': typeof MyAiGoldRoute
+  '/privacy': typeof PrivacyRoute
+  '/risk': typeof RiskRoute
+  '/terms': typeof TermsRoute
+  '/the-invincible': typeof TheInvincibleRoute
+  '/unstoppable-portfolio': typeof UnstoppablePortfolioRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/live': typeof LiveRoute
+  '/my-ai-gold': typeof MyAiGoldRoute
+  '/privacy': typeof PrivacyRoute
+  '/risk': typeof RiskRoute
+  '/terms': typeof TermsRoute
+  '/the-invincible': typeof TheInvincibleRoute
+  '/unstoppable-portfolio': typeof UnstoppablePortfolioRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/live'
+    | '/my-ai-gold'
+    | '/privacy'
+    | '/risk'
+    | '/terms'
+    | '/the-invincible'
+    | '/unstoppable-portfolio'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/live'
+    | '/my-ai-gold'
+    | '/privacy'
+    | '/risk'
+    | '/terms'
+    | '/the-invincible'
+    | '/unstoppable-portfolio'
+  id:
+    | '__root__'
+    | '/'
+    | '/live'
+    | '/my-ai-gold'
+    | '/privacy'
+    | '/risk'
+    | '/terms'
+    | '/the-invincible'
+    | '/unstoppable-portfolio'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  LiveRoute: typeof LiveRoute
+  MyAiGoldRoute: typeof MyAiGoldRoute
+  PrivacyRoute: typeof PrivacyRoute
+  RiskRoute: typeof RiskRoute
+  TermsRoute: typeof TermsRoute
+  TheInvincibleRoute: typeof TheInvincibleRoute
+  UnstoppablePortfolioRoute: typeof UnstoppablePortfolioRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +143,67 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/live': {
+      id: '/live'
+      path: '/live'
+      fullPath: '/live'
+      preLoaderRoute: typeof LiveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/my-ai-gold': {
+      id: '/my-ai-gold'
+      path: '/my-ai-gold'
+      fullPath: '/my-ai-gold'
+      preLoaderRoute: typeof MyAiGoldRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/risk': {
+      id: '/risk'
+      path: '/risk'
+      fullPath: '/risk'
+      preLoaderRoute: typeof RiskRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/the-invincible': {
+      id: '/the-invincible'
+      path: '/the-invincible'
+      fullPath: '/the-invincible'
+      preLoaderRoute: typeof TheInvincibleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/unstoppable-portfolio': {
+      id: '/unstoppable-portfolio'
+      path: '/unstoppable-portfolio'
+      fullPath: '/unstoppable-portfolio'
+      preLoaderRoute: typeof UnstoppablePortfolioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  LiveRoute: LiveRoute,
+  MyAiGoldRoute: MyAiGoldRoute,
+  PrivacyRoute: PrivacyRoute,
+  RiskRoute: RiskRoute,
+  TermsRoute: TermsRoute,
+  TheInvincibleRoute: TheInvincibleRoute,
+  UnstoppablePortfolioRoute: UnstoppablePortfolioRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,23 +1,35 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+import { Footer } from "@/components/frame/Footer";
+import { HeroFall } from "@/components/scenes/HeroFall";
+import { ThreeBeasts } from "@/components/scenes/ThreeBeasts";
+
+const title = "Beast FX: trading robots for MetaTrader by Vitalii Kosov";
+const description =
+  "Beast FX builds three trading robots for MetaTrader: My AI Gold, The Invincible and Unstoppable Portfolio. Try the free demo on MQL5.";
+
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({
+    meta: [
+      { title },
+      { name: "description", content: description },
+      { property: "og:title", content: title },
+      { property: "og:description", content: description },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: Page,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+function Page() {
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
+    <>
+      <main>
+        <HeroFall />
+        <ThreeBeasts />
+      </main>
+      <Footer />
+    </>
   );
 }
