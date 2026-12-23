@@ -1,17 +1,39 @@
 import { paletteToLinear } from "../eye/eyeState";
 import { compile } from "../eye/gl";
-import { bindPointer, pointer } from "../eye/pointer";
+import { createPacer } from "@/lib/pixels";
+
+import { bindPointer, pointer, torchIdle } from "../eye/pointer";
 import { WALL_FRAG } from "./glslWall";
 import { createWallModel, wallGrid, type WallControl } from "./wallModel";
 
-const UNIFORMS = ["uRes", "uGrid", "uBox", "uLight", "uEye", "uTime", "uC0", "uC1", "uC2", "uC3", "uData"] as const;
+const UNIFORMS = [
+  "uRes",
+  "uGrid",
+  "uBox",
+  "uLight",
+  "uEye",
+  "uTime",
+  "uC0",
+  "uC1",
+  "uC2",
+  "uC3",
+  "uData",
+] as const;
 type U = Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>;
 
 export type WallRenderer = { setVisible: (v: boolean) => void; destroy: () => void };
 
 /** Returns null without WebGL2: the text beside the wall tells the same story. */
-export function createWallRenderer(canvas: HTMLCanvasElement, ctl: WallControl, still: boolean): WallRenderer | null {
-  const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
+export function createWallRenderer(
+  canvas: HTMLCanvasElement,
+  ctl: WallControl,
+  still: boolean,
+): WallRenderer | null {
+  const gl = canvas.getContext("webgl2", {
+    antialias: false,
+    alpha: false,
+    powerPreference: "high-performance",
+  });
   if (!gl) return null;
   bindPointer();
   const colors = paletteToLinear("gold");
@@ -25,8 +47,7 @@ export function createWallRenderer(canvas: HTMLCanvasElement, ctl: WallControl, 
   let raf = 0;
   let last = 0;
   let time = 0;
-  let quality = 1;
-  let slow = 0;
+  const pacer = createPacer(window.innerWidth < 768);
   let rect = canvas.getBoundingClientRect();
   const light = { x: rect.width * 0.6, y: rect.height * 0.4 };
 
@@ -57,15 +78,27 @@ export function createWallRenderer(canvas: HTMLCanvasElement, ctl: WallControl, 
     tex = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, grid.cols, grid.rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, model.data);
-    for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST);
-    for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.RGBA8,
+      grid.cols,
+      grid.rows,
+      0,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      model.data,
+    );
+    for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER])
+      gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST);
+    for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T])
+      gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE);
     canvas.dataset["grid"] = `${grid.cols}x${grid.rows}`;
   }
 
   function resize() {
     rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5) * quality;
+    const dpr = pacer.ratio(rect.width, rect.height, window.devicePixelRatio || 1);
     canvas.width = Math.max(2, Math.round(rect.width * dpr));
     canvas.height = Math.max(2, Math.round(rect.height * dpr));
     if (ready) layout();
@@ -76,11 +109,12 @@ export function createWallRenderer(canvas: HTMLCanvasElement, ctl: WallControl, 
     raf = requestAnimationFrame(frame);
     if (!gl || !ready || !visible || (still && !dirty)) return;
     dirty = false;
-    const dt = Math.min((now - (last || now)) / 1000, 0.1);
+    const ms = now - (last || now);
+    const dt = Math.min(ms / 1000, 0.1);
     last = now;
     time += dt;
     rect = canvas.getBoundingClientRect();
-    const idle = pointer.touch || !pointer.seen || now - pointer.movedAt > 2600;
+    const idle = torchIdle(now);
     let lx = pointer.x - rect.left;
     let ly = pointer.y - rect.top;
     if (still) {
@@ -93,24 +127,34 @@ export function createWallRenderer(canvas: HTMLCanvasElement, ctl: WallControl, 
     const k = still ? 1 : 1 - Math.exp(-dt / (idle ? 0.9 : 0.07));
     light.x += (lx - light.x) * k;
     light.y += (ly - light.y) * k;
-    if (!still) {
-      slow = dt > 0.03 ? slow + 1 : Math.max(0, slow - 0.25);
-      if (slow > 24 && quality > 0.5) {
-        quality = Math.max(0.5, quality * 0.8);
-        slow = 0;
-        resize();
-      }
-    }
+    // lower the resolution when frames stay slow for a full second
+    if (!still && pacer.frame(ms, rect.width, rect.height, window.devicePixelRatio || 1)) resize();
     const state = model.step(dt, ctl.s, still);
     canvas.dataset["alive"] = String(state.alive);
     const px = canvas.width / Math.max(rect.width, 1);
     const cw = canvas.width / (grid.cols + 0.5);
     const ch = Math.min(canvas.height / grid.rows, cw * 1.06);
     gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, grid.cols, grid.rows, gl.RGBA, gl.UNSIGNED_BYTE, model.data);
+    gl.texSubImage2D(
+      gl.TEXTURE_2D,
+      0,
+      0,
+      0,
+      grid.cols,
+      grid.rows,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      model.data,
+    );
     gl.uniform2f(u.uRes, canvas.width, canvas.height);
     gl.uniform2f(u.uGrid, grid.cols, grid.rows);
-    gl.uniform4f(u.uBox, 0, grid.cols > grid.rows ? (canvas.height - ch * grid.rows) / 2 : 0, cw, ch);
+    gl.uniform4f(
+      u.uBox,
+      0,
+      grid.cols > grid.rows ? (canvas.height - ch * grid.rows) / 2 : 0,
+      cw,
+      ch,
+    );
     gl.uniform3f(u.uLight, light.x * px, light.y * px, 1);
     gl.uniform3f(u.uEye, state.col, state.row, state.open);
     gl.uniform1f(u.uTime, time);

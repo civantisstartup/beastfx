@@ -15,6 +15,8 @@ export type EyeState = {
   /** Light of the iris. */
   power: number;
   scale: number;
+  /** Share of the canvas width the iris takes. 0 lets the eye choose its own size. */
+  iris: number;
   /** Centre of the eye, -1 to 1 across the canvas. */
   cx: number;
   cy: number;
@@ -29,10 +31,14 @@ export const createEyeState = (over: Partial<EyeState> = {}): EyeState => ({
   lit: 1,
   power: 1,
   scale: 1,
+  iris: 0,
   cx: 0,
   cy: 0,
   ...over,
 });
+
+/** Radius of the iris, when the eye runs from -1 to 1. The same number as RI in the shader. */
+export const IRIS_RADIUS = 0.8;
 
 export type EyePalette = "gold" | "ember" | "volt";
 

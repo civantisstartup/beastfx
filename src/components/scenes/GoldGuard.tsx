@@ -2,6 +2,7 @@ import { useRef } from "react";
 
 import { EASE_LID, gsap, useGSAP } from "@/lib/gsap";
 import { createCandles } from "@/lib/beast/candles";
+import { buzz } from "@/lib/beast/touch";
 import { GUARD_FROM, GUARD_LIMIT, GUARD_TOUCH, guardCandles } from "@/lib/guard";
 import { setLid } from "@/lib/lid";
 import { useMotionOff } from "@/lib/motion";
@@ -65,7 +66,7 @@ export function GoldGuard() {
         scrollTrigger: {
           trigger: el,
           start: "top top",
-          end: () => `+=${window.innerHeight * (phone ? 1.33 : 1.9)}`,
+          end: () => `+=${window.innerHeight * 1.9}`,
           pin: true,
           scrub: 0.8,
           anticipatePin: 1,
@@ -76,8 +77,10 @@ export function GoldGuard() {
           if (now === closed) return;
           closed = now;
           el.dataset["shut"] = now ? "1" : "0";
-          if (now) shut.play();
-          else shut.reverse();
+          if (now) {
+            shut.play();
+            buzz(60);
+          } else shut.reverse();
         },
       });
       tl.to(

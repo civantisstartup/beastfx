@@ -2,7 +2,7 @@
 
 - [x] Part 1: the robot names cast in gold.
 - [x] Part 2: candlesticks (the limit, one shot, eleven markets).
-- [ ] Part 3: the phone. Waits for the client.
+- [x] Part 3: the phone. Checked in a 390 × 844 emulation only: a real phone still has to confirm sharpness, heat, tilt and vibration.
 - [ ] Part 4: sound. Waits for the client.
 - [ ] Part 5: the best of the record. Waits for the client.
 

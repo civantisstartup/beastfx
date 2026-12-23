@@ -2,7 +2,11 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
-if (typeof window !== "undefined") gsap.registerPlugin(ScrollTrigger, useGSAP);
+if (typeof window !== "undefined") {
+  gsap.registerPlugin(ScrollTrigger, useGSAP);
+  // a phone's address bar folds and unfolds while scrolling: scenes are not measured again for that
+  ScrollTrigger.config({ ignoreMobileResize: true });
+}
 
 /** --ease-lid and --ease-out, for tweens. */
 export const EASE_LID = "power4.inOut";

@@ -7,7 +7,7 @@ import { SKIN } from "./glslSkin";
 export const EYE_FRAG = /* glsl */ `#version 300 es
 precision highp float;
 uniform vec2 uRes; uniform float uTime;
-uniform float uOpen, uPupil, uCandle, uDive, uChart, uLit, uPower, uUnit, uMirror, uEnc;
+uniform float uOpen, uPupil, uCandle, uDive, uChart, uLit, uPower, uUnit, uMirror, uEnc, uStretch;
 uniform vec2 uCenter, uGaze; uniform vec3 uLight;
 uniform vec3 uC0, uC1, uC2, uC3;
 uniform sampler2D uIris, uSkin;
@@ -60,7 +60,8 @@ void main(){
     float fi = float(i);
     vec2 s = vec2(h11(fi + 1.3), h11(fi * 3.1 + 7.));
     vec2 ep = vec2((s.x - .5) * asp + .04 * sin(uTime * .3 + fi), fract(s.y + uTime * (.012 + .012 * s.x)) - .5);
-    float dd = length(p - ep);
+    /* thrown by the scroll, they stretch along it */
+    float dd = length((p - ep) * vec2(1., 1. / (1. + 7. * uStretch)));
     float fl = .5 + .5 * sin(uTime * (1.3 + s.y) + fi * 2.);
     col += uC2 * air * fl * (.000010 / (dd * dd + .000016)) * (.4 + .6 * s.x);
   }

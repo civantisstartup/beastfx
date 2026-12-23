@@ -2,7 +2,8 @@ import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 import { createCandles } from "@/lib/beast/candles";
 import { createRivers, lane } from "@/lib/beast/rivers";
-import { captionTurns } from "@/lib/captions";
+import { buzz } from "@/lib/beast/touch";
+import { captions } from "@/lib/captions";
 import { FRAME, hourCandles, MARKETS, NAME_ROWS, RIVERS } from "@/lib/converge";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { setLid } from "@/lib/lid";
@@ -84,7 +85,10 @@ export function Convergence() {
       const s = { p: 0, frame: 0, chart: 0 };
       const join = () => {
         lines.set(s.p);
-        el.dataset["merged"] = s.p >= 1 ? "1" : "0";
+        const merged = s.p >= 1;
+        // the markets meet: felt once, on phones that can
+        if (merged && el.dataset["merged"] === "0") buzz([20, 30, 90]);
+        el.dataset["merged"] = merged ? "1" : "0";
       };
       join();
       setLid(frame, 0);
@@ -93,7 +97,7 @@ export function Convergence() {
         scrollTrigger: {
           trigger: el,
           start: "top top",
-          end: () => `+=${window.innerHeight * (phone ? 1.82 : 2.6)}`,
+          end: () => `+=${window.innerHeight * 2.6}`,
           pin: true,
           scrub: 0.8,
           anticipatePin: 1,
@@ -109,7 +113,7 @@ export function Convergence() {
         )
         .to(s, { chart: 1, duration: 34, onUpdate: () => candles.set(s.chart) }, 50)
         .set({}, {}, 100);
-      const words = captionTurns(tl, caps, TURNS);
+      const words = captions(tl, caps, TURNS, phone);
       return () => {
         words();
         end();

@@ -9,6 +9,7 @@ import { GoldName } from "@/components/webgl/gold/GoldName";
 import type { Robot } from "@/lib/format";
 import { EASE_LID, gsap, useGSAP } from "@/lib/gsap";
 import { useMotionOff } from "@/lib/motion";
+import { usePhone } from "@/lib/phone";
 
 export type RobotIntro = { hook: string; lead: string };
 const REST = 0.8;
@@ -16,6 +17,7 @@ const REST = 0.8;
 /** A robot page's hero: the eye opens in one second, the light crosses the name once, the lids close as you scroll away. */
 export function RobotHero({ robot, intro }: { robot: Robot; intro: RobotIntro }) {
   const calm = useMotionOff();
+  const phone = usePhone();
   const root = useRef<HTMLElement>(null);
   const eye = useMemo(() => createEyeState({ open: REST, pupil: 0.14, cy: 0.05 }), []);
 
@@ -23,6 +25,8 @@ export function RobotHero({ robot, intro }: { robot: Robot; intro: RobotIntro })
     () => {
       const el = root.current;
       eye.open = REST;
+      // on a phone the iris takes 70% of the width
+      eye.iris = phone ? 0.7 : 0;
       if (calm || !el) return undefined;
       eye.open = 0;
       const opening = gsap.to(eye, { open: REST, duration: 1, ease: EASE_LID, delay: 0.2 });
@@ -47,7 +51,7 @@ export function RobotHero({ robot, intro }: { robot: Robot; intro: RobotIntro })
         eye.open = REST;
       };
     },
-    { scope: root, dependencies: [calm], revertOnUpdate: true },
+    { scope: root, dependencies: [calm, phone], revertOnUpdate: true },
   );
 
   return (

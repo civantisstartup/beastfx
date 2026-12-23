@@ -1,5 +1,6 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 
+import { touch } from "@/lib/beast/touch";
 import { CAST, WIDE_RATIO } from "@/lib/cast";
 import { robotOf, type RobotSlug } from "@/lib/format";
 
@@ -54,6 +55,7 @@ export function GoldName({ slug, still, as: Tag = "h2" }: Props) {
           alloy: robot.metal,
           still,
           intro: true,
+          tilt: () => touch.tilt,
         });
       } catch (err) {
         console.warn(err);

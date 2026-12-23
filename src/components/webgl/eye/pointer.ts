@@ -1,27 +1,40 @@
-/** One shared pointer for every eye: the pointer is the torch. */
-export const pointer = { x: 0, y: 0, movedAt: -1e9, tapAt: -1e9, touch: false, seen: false };
+import { startTouch, touch } from "@/lib/beast/touch";
+
+/** One shared pointer for every eye: the pointer is the torch. On a phone the thumb carries it. */
+export const pointer = { x: 0, y: 0, movedAt: -1e9, touch: false, seen: false };
+/** The light wanders alone again this long after the thumb has left, or the mouse has stopped. */
+const THUMB_REST = 1500;
+const MOUSE_REST = 2600;
 
 let bound = false;
 
 export function bindPointer(): void {
   if (bound || typeof window === "undefined") return;
   bound = true;
+  // a browser cancels pointer events when a finger starts to scroll: touch events keep coming
+  startTouch();
   const move = (e: PointerEvent) => {
+    if (e.pointerType === "touch") return;
     pointer.x = e.clientX;
     pointer.y = e.clientY;
-    pointer.touch = e.pointerType !== "mouse";
+    pointer.touch = false;
     pointer.seen = true;
-    if (!pointer.touch) pointer.movedAt = performance.now();
+    pointer.movedAt = performance.now();
   };
   window.addEventListener("pointermove", move, { passive: true });
-  window.addEventListener(
-    "pointerdown",
-    (e) => {
-      move(e);
-      if (pointer.touch) pointer.tapAt = performance.now();
-    },
-    { passive: true },
-  );
+  window.addEventListener("pointerdown", move, { passive: true });
+}
+
+/** Brings the thumb into the shared pointer, and says whether the light is left alone. Call once per frame. */
+export function torchIdle(now: number): boolean {
+  if (touch.at > pointer.movedAt) {
+    pointer.x = touch.x;
+    pointer.y = touch.y;
+    pointer.touch = true;
+    pointer.seen = true;
+  }
+  if (pointer.touch) return !touch.down && now - touch.at > THUMB_REST;
+  return !pointer.seen || now - pointer.movedAt > MOUSE_REST;
 }
 
 /** What one eye looks at and where its light is, in the shader's screen units. */
@@ -36,13 +49,20 @@ export function createGaze() {
   const seed = Math.random() * 100;
 
   /** rect: canvas box in CSS px. cx, cy, unit: the eye in screen units. live: whether the torch is on. */
-  function step(now: number, dt: number, rect: DOMRect, cx: number, cy: number, unit: number, live: boolean) {
+  function step(
+    now: number,
+    dt: number,
+    rect: DOMRect,
+    cx: number,
+    cy: number,
+    unit: number,
+    live: boolean,
+  ) {
     const t = now / 1000;
     const asp = rect.width / Math.max(rect.height, 1);
     const px = (pointer.x - rect.left - rect.width / 2) / rect.height;
     const py = (rect.top + rect.height / 2 - pointer.y) / rect.height;
-    const tapping = now - pointer.tapAt < 1400;
-    const idle = !tapping && (pointer.touch || !pointer.seen || now - pointer.movedAt > 2600);
+    const idle = torchIdle(now);
     let lx: number;
     let ly: number;
     let tau = 0.14;
@@ -67,6 +87,11 @@ export function createGaze() {
       const k = len > 1 ? 1 / len : 1;
       tx = dx * k;
       ty = dy * k;
+    }
+    // the way the phone is held moves the gaze too, once the visitor has allowed it
+    if (touch.tilt) {
+      tx = Math.min(Math.max(tx + touch.tilt.x * 0.6, -1), 1);
+      ty = Math.min(Math.max(ty - touch.tilt.y * 0.6, -1), 1);
     }
     wasIdle = idle;
     const kg = 1 - Math.exp(-dt / tau);

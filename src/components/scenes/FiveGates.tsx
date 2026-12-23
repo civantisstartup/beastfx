@@ -34,25 +34,36 @@ export function FiveGates() {
       };
       clear();
       if (calm) return undefined;
-      const small = window.innerWidth < 768;
       const s = { p: 0 };
       const draw = () => {
         let through = 0;
         sparks.forEach((spark, k) => {
           const now = sparkAt(k, s.p);
-          const born = SPARKS[k] === null ? Math.min(Math.max((s.p - CANDLE_FROM) / 0.04, 0), 1) : 0;
+          const born =
+            SPARKS[k] === null ? Math.min(Math.max((s.p - CANDLE_FROM) / 0.04, 0), 1) : 0;
           spark.style.setProperty("--at", `${(now.at * 100).toFixed(2)}%`);
           spark.style.opacity = (now.light * (1 - born)).toFixed(3);
           if (SPARKS[k] === null && now.at > gateAt(GATES.length - 1)) through++;
         });
         gates.forEach((gate, g) => gate.style.setProperty("--open", gateOpen(g, s.p).toFixed(3)));
-        candle.style.setProperty("--born", Math.min(Math.max((s.p - CANDLE_FROM) / 0.04, 0), 1).toFixed(3));
+        candle.style.setProperty(
+          "--born",
+          Math.min(Math.max((s.p - CANDLE_FROM) / 0.04, 0), 1).toFixed(3),
+        );
         el.dataset["passed"] = String(through);
       };
       draw();
       const tl = gsap.timeline({
         defaults: { ease: "none" },
-        scrollTrigger: { trigger: el, start: "top top", end: () => `+=${window.innerHeight * (small ? 2.1 : 3)}`, pin: true, scrub: 0.8, anticipatePin: 1, invalidateOnRefresh: true },
+        scrollTrigger: {
+          trigger: el,
+          start: "top top",
+          end: () => `+=${window.innerHeight * 3}`,
+          pin: true,
+          scrub: 0.8,
+          anticipatePin: 1,
+          invalidateOnRefresh: true,
+        },
       });
       tl.to(s, { p: 1, duration: 96, onUpdate: draw }, 2).set({}, {}, 100);
       return clear;
@@ -86,7 +97,9 @@ export function FiveGates() {
           ))}
         </ol>
       </div>
-      <p className="t-small ash gates-note">The Updated Logic, simplified. The number of sparks is an illustration, not a measured rate.</p>
+      <p className="t-small ash gates-note">
+        The Updated Logic, simplified. The number of sparks is an illustration, not a measured rate.
+      </p>
     </section>
   );
 }

@@ -1,14 +1,37 @@
-import { type EyePalette, type EyeState, paletteToLinear } from "./eyeState";
+import { touch } from "@/lib/beast/touch";
+import { createPacer } from "@/lib/pixels";
+
+import { type EyePalette, type EyeState, IRIS_RADIUS, paletteToLinear } from "./eyeState";
 import { eyePhotosNow, loadEyePhotos } from "./eyePhotos";
 import { bake, compile, photo } from "./gl";
 import { BAKE_IRIS, BAKE_IRIS_PHOTO, BAKE_SKIN, BAKE_SKIN_PHOTO } from "./glslBake";
 import { EYE_FRAG } from "./glslEye";
 import { POST_FRAG } from "./glslPost";
-import { bindPointer, createGaze } from "./pointer";
+import { bindPointer, createGaze, pointer } from "./pointer";
 
 const UNIFORMS = [
-  "uRes", "uTime", "uOpen", "uPupil", "uCandle", "uDive", "uChart", "uLit", "uPower", "uUnit", "uMirror", "uEnc",
-  "uCenter", "uGaze", "uLight", "uC0", "uC1", "uC2", "uC3", "uIris", "uSkin",
+  "uRes",
+  "uTime",
+  "uOpen",
+  "uPupil",
+  "uCandle",
+  "uDive",
+  "uChart",
+  "uLit",
+  "uPower",
+  "uUnit",
+  "uMirror",
+  "uEnc",
+  "uStretch",
+  "uCenter",
+  "uGaze",
+  "uLight",
+  "uC0",
+  "uC1",
+  "uC2",
+  "uC3",
+  "uIris",
+  "uSkin",
 ] as const;
 type U = Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>;
 const POST_UNIFORMS = ["uScene", "uRes", "uCenter", "uTime", "uDive", "uUnit", "uEnc"] as const;
@@ -25,8 +48,17 @@ export type EyeRenderer = {
 };
 
 /** Returns null when WebGL2 is not available: the caller shows the still eye instead. */
-export function createEyeRenderer(canvas: HTMLCanvasElement, state: EyeState, palette: EyePalette, mode: EyeMode): EyeRenderer | null {
-  const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
+export function createEyeRenderer(
+  canvas: HTMLCanvasElement,
+  state: EyeState,
+  palette: EyePalette,
+  mode: EyeMode,
+): EyeRenderer | null {
+  const gl = canvas.getContext("webgl2", {
+    antialias: false,
+    alpha: false,
+    powerPreference: "high-performance",
+  });
   if (!gl) return null;
   bindPointer();
   const gaze = createGaze();
@@ -44,8 +76,10 @@ export function createEyeRenderer(canvas: HTMLCanvasElement, state: EyeState, pa
   let raf = 0;
   let last = 0;
   let time = Math.random() * 40;
-  let quality = 1;
-  let slow = 0;
+  const pacer = createPacer(window.innerWidth < 768);
+  /** What the thumb and the speed of the scroll add to the pupil, and to the embers in the air. */
+  let pupilMove = 0;
+  let stretch = 0;
   let sig = "";
   let rect = canvas.getBoundingClientRect();
   let colors = paletteToLinear(palette);
@@ -111,8 +145,30 @@ export function createEyeRenderer(canvas: HTMLCanvasElement, state: EyeState, pa
     gl.bindTexture(gl.TEXTURE_2D, scene);
     if (size === sceneSize) return;
     sceneSize = size;
-    if (enc) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, canvas.width, canvas.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, canvas.width, canvas.height, 0, gl.RGBA, gl.HALF_FLOAT, null);
+    if (enc)
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        gl.RGBA8,
+        canvas.width,
+        canvas.height,
+        0,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        null,
+      );
+    else
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        gl.RGBA16F,
+        canvas.width,
+        canvas.height,
+        0,
+        gl.RGBA,
+        gl.HALF_FLOAT,
+        null,
+      );
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -123,7 +179,7 @@ export function createEyeRenderer(canvas: HTMLCanvasElement, state: EyeState, pa
 
   function resize() {
     rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5) * quality;
+    const dpr = pacer.ratio(rect.width, rect.height, window.devicePixelRatio || 1);
     const w = Math.max(2, Math.round(rect.width * dpr));
     const h = Math.max(2, Math.round(rect.height * dpr));
     if (canvas.width !== w || canvas.height !== h) {
@@ -135,7 +191,8 @@ export function createEyeRenderer(canvas: HTMLCanvasElement, state: EyeState, pa
   function frame(now: number) {
     raf = requestAnimationFrame(frame);
     if (!gl || !ready || !visible) return;
-    const dt = Math.min((now - (last || now)) / 1000, 0.1);
+    const ms = now - (last || now);
+    const dt = Math.min(ms / 1000, 0.1);
     last = now;
     const fading = colors !== target;
     if (fading) {
@@ -150,7 +207,9 @@ export function createEyeRenderer(canvas: HTMLCanvasElement, state: EyeState, pa
     }
     rect = canvas.getBoundingClientRect();
     const asp = rect.width / Math.max(rect.height, 1);
-    const half = Math.max(0.46 * rect.width, Math.min(0.75 * rect.width, 0.36 * rect.height)) * state.scale;
+    const own = Math.max(0.46 * rect.width, Math.min(0.75 * rect.width, 0.36 * rect.height));
+    const half =
+      (state.iris > 0 ? (state.iris * rect.width) / (2 * IRIS_RADIUS) : own) * state.scale;
     const unit = half / Math.max(rect.height, 1);
     const cx = state.cx * asp * 0.5;
     const cy = state.cy * 0.5;
@@ -159,22 +218,23 @@ export function createEyeRenderer(canvas: HTMLCanvasElement, state: EyeState, pa
     const awake = live || settling;
     const g = awake ? gaze.step(now, dt, rect, cx, cy, unit, live) : gaze.g;
     if (mode === "rest" && !settling) g.ls = 0;
-    if (mode === "still") Object.assign(g, { gx: 0, gy: 0, lx: cx - 0.2 * Math.min(asp, 1.6), ly: cy + 0.13, ls: 1 });
+    if (mode === "still")
+      Object.assign(g, { gx: 0, gy: 0, lx: cx - 0.2 * Math.min(asp, 1.6), ly: cy + 0.13, ls: 1 });
     // an eye that is not live only draws again when something changed
     const s = state;
-    const next = `${canvas.width}x${canvas.height}|${s.open}|${s.pupil}|${s.candle}|${s.dive}|${s.chart}|${s.lit}|${s.power}|${s.scale}|${s.cx}|${s.cy}`;
+    const next = `${canvas.width}x${canvas.height}|${s.open}|${s.pupil}|${s.candle}|${s.dive}|${s.chart}|${s.lit}|${s.power}|${s.scale}|${s.iris}|${s.cx}|${s.cy}`;
     if (!awake && !fading && next === sig) return;
     sig = next;
     if (awake) {
       time += dt;
-      // lower the internal resolution when frames are slow
-      slow = dt > 0.03 ? slow + 1 : Math.max(0, slow - 0.25);
-      if (slow > 24 && quality > 0.5) {
-        quality = Math.max(0.5, quality * 0.8);
-        slow = 0;
-        resize();
-      }
+      // lower the resolution when frames stay slow for a full second
+      if (pacer.frame(ms, rect.width, rect.height, window.devicePixelRatio || 1)) resize();
     }
+    // on a phone the scroll has weight: the pupil widens with its speed, and tightens while the thumb rests on the glass
+    const thumb = live && pointer.touch;
+    const want = thumb ? 0.6 * touch.speed - (touch.down ? 0.4 * (1 - touch.speed) : 0) : 0;
+    pupilMove += (want - pupilMove) * (1 - Math.exp(-dt / 0.18));
+    stretch += ((thumb ? touch.speed : 0) - stretch) * (1 - Math.exp(-dt / 0.12));
     sceneTarget();
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
     gl.useProgram(prog);
@@ -182,7 +242,8 @@ export function createEyeRenderer(canvas: HTMLCanvasElement, state: EyeState, pa
     gl.uniform2f(u.uRes, canvas.width, canvas.height);
     gl.uniform1f(u.uTime, time);
     gl.uniform1f(u.uOpen, s.open);
-    gl.uniform1f(u.uPupil, s.pupil);
+    gl.uniform1f(u.uPupil, Math.min(Math.max(s.pupil * (1 + pupilMove), 0), 1));
+    gl.uniform1f(u.uStretch, stretch);
     gl.uniform1f(u.uCandle, s.candle);
     gl.uniform1f(u.uDive, s.dive);
     gl.uniform1f(u.uChart, s.chart);

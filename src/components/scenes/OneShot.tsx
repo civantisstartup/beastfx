@@ -4,7 +4,8 @@ import { LazyMount } from "@/components/frame/LazyMount";
 import { Eye } from "@/components/webgl/eye/Eye";
 import { createEyeState } from "@/components/webgl/eye/eyeState";
 import { createCandles } from "@/lib/beast/candles";
-import { captionTurns } from "@/lib/captions";
+import { buzz } from "@/lib/beast/touch";
+import { captions } from "@/lib/captions";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { setLid } from "@/lib/lid";
 import { useMotionOff } from "@/lib/motion";
@@ -71,10 +72,12 @@ export function OneShot() {
         candles.set(1);
         return end;
       }
-      const s = { f: 0, o: 0, lit: 0, lid: 1 };
+      // a phone never starts a pinned scene on a black screen: its first candle is already there
+      const s = { f: phone ? 1 / 9 : 0, o: 0, lit: 0, lid: 1 };
       const price = () => candles.set(s.f);
       const exits = () => stage.style.setProperty("--o", s.o.toFixed(4));
       const light = () => stage.style.setProperty("--lit", s.lit.toFixed(4));
+      price();
       exits();
       light();
       eye.open = 0;
@@ -99,7 +102,7 @@ export function OneShot() {
         scrollTrigger: {
           trigger: el,
           start: "top top",
-          end: () => `+=${window.innerHeight * (phone ? 1.82 : 2.6)}`,
+          end: () => `+=${window.innerHeight * 2.6}`,
           pin: true,
           scrub: 0.8,
           anticipatePin: 1,
@@ -113,7 +116,10 @@ export function OneShot() {
           el.dataset["taken"] = now ? "1" : "0";
           flare.pause();
           candles.flare(-1);
-          if (now) flare.restart();
+          if (now) {
+            flare.restart();
+            buzz([30, 50, 140]);
+          }
         },
       });
       // the candles before the entry, the two exits open like lids, it drops, holds, comes back, and touches the target
@@ -130,7 +136,7 @@ export function OneShot() {
         .to(eyeBox, { autoAlpha: 1, duration: 1 }, 85)
         .to(eye, { open: WAIT, duration: 10, ease: "power2.out" }, 86)
         .set({}, {}, 100);
-      const words = captionTurns(tl, caps, TURNS);
+      const words = captions(tl, caps, TURNS, phone);
       return () => {
         flare.kill();
         words();
