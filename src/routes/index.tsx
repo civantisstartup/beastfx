@@ -1,8 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { Footer } from "@/components/frame/Footer";
+import { Answers } from "@/components/scenes/Answers";
 import { HeroFall } from "@/components/scenes/HeroFall";
+import { LastLook } from "@/components/scenes/LastLook";
+import { LiveAccounts } from "@/components/scenes/LiveAccounts";
+import { Maker } from "@/components/scenes/Maker";
 import { MyAiGold } from "@/components/scenes/MyAiGold";
+import { Start } from "@/components/scenes/Start";
 import { TheInvincible } from "@/components/scenes/TheInvincible";
 import { ThreeBeasts } from "@/components/scenes/ThreeBeasts";
 import { Unstoppable } from "@/components/scenes/Unstoppable";
@@ -34,6 +39,11 @@ function Page() {
         <MyAiGold />
         <TheInvincible />
         <Unstoppable />
+        <LiveAccounts />
+        <Maker />
+        <Start />
+        <Answers />
+        <LastLook />
       </main>
       <Footer />
     </>

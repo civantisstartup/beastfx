@@ -6,6 +6,8 @@ export function setLenis(l: Lenis | null): void {
   lenis = l;
 }
 
+export const getLenis = (): Lenis | null => lenis;
+
 /** Scrolls to an element: smoothly with Lenis, at once when motion is off. */
 export function scrollToId(id: string): void {
   const el = document.getElementById(id);

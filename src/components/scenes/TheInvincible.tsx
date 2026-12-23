@@ -4,7 +4,7 @@ import { TitleCard } from "./TitleCard";
 /** Chapter 5: The Invincible, in ember. */
 export function TheInvincible() {
   return (
-    <div id="the-invincible" data-world="ember">
+    <div id="the-invincible" data-robot="the-invincible" data-world="ember">
       <TitleCard
         slug="the-invincible"
         name="The Invincible"

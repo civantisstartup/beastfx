@@ -1,0 +1,97 @@
+import { type CSSProperties, useRef } from "react";
+
+import { Quote } from "@/components/frame/Quote";
+import { timeline } from "@/content/facts";
+import { gsap, useGSAP } from "@/lib/gsap";
+import { useMotionOff } from "@/lib/motion";
+import { cutAtX, type Point } from "@/lib/polyline";
+
+/** A price line that runs downwards, in a box of 40 by 1000. Stored as [y, x] so it can be cut along its length. */
+const LINE: Point[] = Array.from({ length: 41 }, (_, k) => [k * 25, 20 + 8 * Math.sin(k * 1.9) + 4 * Math.sin(k * 4.3)]);
+const down = (points: Point[]) => points.map(([y, x], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
+
+const PAPERS = [
+  ["StockBench: Can LLM Agents Trade Stocks Profitably In Real-world Markets?", "https://arxiv.org/abs/2510.02209"],
+  ["LiveTradeBench: Seeking Real-World Alpha with Large Language Models", "https://arxiv.org/abs/2511.03628"],
+  ["TradeTrap: Are LLM-based Trading Agents Truly Reliable and Faithful?", "https://arxiv.org/abs/2512.02261"],
+  ["LLM Trading Agents Earn Beta, Not Alpha: A Look-Ahead-Free Benchmark", "https://arxiv.org/abs/2611.19530"],
+];
+
+/** Chapter 8: the maker, and his timeline as one price line drawn by the scroll. */
+export function Maker() {
+  const calm = useMotionOff();
+  const root = useRef<HTMLElement>(null);
+
+  useGSAP(
+    () => {
+      const list = root.current?.querySelector<HTMLElement>(".tl");
+      const path = list?.querySelector<SVGPathElement>(".tl-line");
+      if (!list || !path) return undefined;
+      const events = gsap.utils.toArray<HTMLElement>(".tl-event", list);
+      const clear = () => {
+        path.setAttribute("d", down(LINE));
+        events.forEach((e) => e.classList.add("is-on"));
+      };
+      clear();
+      if (calm) return undefined;
+      const s = { f: 0 };
+      const draw = () => {
+        path.setAttribute("d", down(cutAtX(LINE, s.f * 1000)));
+        const reach = s.f * list.offsetHeight;
+        events.forEach((e) => e.classList.toggle("is-on", reach >= e.offsetTop + 12));
+      };
+      draw();
+      gsap.to(s, { f: 1, ease: "none", onUpdate: draw, scrollTrigger: { trigger: list, start: "top 72%", end: "bottom 62%", scrub: 0.8 } });
+      return clear;
+    },
+    { scope: root, dependencies: [calm], revertOnUpdate: true },
+  );
+
+  return (
+    <section ref={root} id="maker" className="maker" aria-labelledby="maker-title">
+      <div className="maker-head gutter">
+        <h2 id="maker-title" className="t-title">
+          The man who feeds them.
+        </h2>
+        <p className="t-lead ash">
+          Vitalii Kosov builds every beast himself, runs them with his own money, and answers his own messages.
+        </p>
+      </div>
+      <ol className="tl gutter">
+        <li className="tl-rail" aria-hidden="true">
+          <svg viewBox="0 0 40 1000" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="tl-light" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1000">
+                <stop offset="0" stopColor="var(--unlit-edge)" />
+                <stop offset="1" stopColor="var(--world)" />
+              </linearGradient>
+            </defs>
+            <path className="tl-line" d={down(LINE)} stroke="url(#tl-light)" />
+          </svg>
+        </li>
+        {timeline.map((event, i) => (
+          <li key={event.title} className="tl-event is-on" style={{ "--b": i / (timeline.length - 1) } as CSSProperties}>
+            <span className="tl-node" aria-hidden="true" />
+            <p className="t-small ash">{event.date}</p>
+            <h3 className="t-subtitle">{event.title}</h3>
+            <p className="t-body">{event.text}</p>
+          </li>
+        ))}
+      </ol>
+      <Quote text="If unsuccessful experiments were a reason to stop developing, nobody would ever innovate." date="18 December 2026" />
+      <div className="maker-ask gutter">
+        <h3 className="t-subtitle">Why not just ask ChatGPT to trade?</h3>
+        <p className="t-body">He tried, in 2023. General chatbots were not built for this, and researchers keep testing it.</p>
+        <ul>
+          {PAPERS.map(([title, url]) => (
+            <li key={url}>
+              <a className="link" href={url} target="_blank" rel="noopener noreferrer">
+                {title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}

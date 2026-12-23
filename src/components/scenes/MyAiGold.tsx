@@ -7,7 +7,7 @@ import { GoldWall } from "./GoldWall";
 /** Chapter 4: My AI Gold, in its own colour from the title card to the guard. */
 export function MyAiGold() {
   return (
-    <div id="my-ai-gold" data-world="gold">
+    <div id="my-ai-gold" data-robot="my-ai-gold" data-world="gold">
       <GoldTitle />
       <GoldWall />
       <GoldHunt />

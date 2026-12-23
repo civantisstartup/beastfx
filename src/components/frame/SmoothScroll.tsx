@@ -29,8 +29,24 @@ export function SmoothScroll() {
     };
   }, [calm]);
 
+  // the footer switch reaches CSS too: page transitions stop with it
+  useEffect(() => {
+    document.documentElement.dataset["motion"] = calm ? "off" : "on";
+  }, [calm]);
+
   useEffect(() => {
     lenis.current?.scrollTo(0, { immediate: true, force: true });
+    // a link to a chapter: go there once the pinned scenes have been measured
+    const id = window.location.hash.slice(1);
+    if (!id) return;
+    const timer = window.setTimeout(() => {
+      ScrollTrigger.refresh();
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (lenis.current) lenis.current.scrollTo(el, { immediate: true, force: true });
+      else el.scrollIntoView();
+    }, 700);
+    return () => window.clearTimeout(timer);
   }, [path]);
 
   useEffect(() => {
