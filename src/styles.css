@@ -331,21 +331,17 @@
 
 /* Drawdown Guard */
 .guard { position: relative; height: 100svh; min-height: 620px; overflow: hidden; background: var(--night); }
-.guard-stage { position: absolute; inset: 0; display: grid; grid-template-rows: auto 1fr; gap: 24px; padding-block: clamp(28px, 4vw, 64px) 0; }
-.guard-title { max-width: 16ch; }
-.guard-chart { position: relative; margin-inline: calc(var(--gutter) * -1); min-height: 0; }
-.guard-chart svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.guard-chart path { fill: none; vector-effect: non-scaling-stroke; }
-.guard-line { stroke: var(--world); stroke-width: 2.5; }
-.guard-limit { stroke: var(--unlit-edge); stroke-width: 1.5; stroke-dasharray: 8 8; }
-.guard-label { position: absolute; left: var(--gutter); transform: translateY(8px); }
-.guard-tip { position: absolute; left: 100%; top: 77.5%; width: 120px; height: 120px; transform: translate(-50%, -50%); pointer-events: none; background: radial-gradient(circle, var(--bone) 0 3px, color-mix(in srgb, var(--world) 70%, transparent) 4px, color-mix(in srgb, var(--world) 16%, transparent) 22%, transparent 62%); }
+.guard-stage { position: absolute; inset: 0; padding-block: clamp(28px, 4vw, 64px) 0; }
+.guard-title { position: relative; max-width: 16ch; }
+.guard-candles, .shot-candles, .conv-rivers, .conv-candles { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
+.guard-limit { position: absolute; left: 0; right: 0; display: flex; justify-content: space-between; padding: 10px var(--gutter) 0; background: repeating-linear-gradient(to right, var(--unlit-edge) 0 8px, transparent 8px 16px) top / 100% 1.5px no-repeat; white-space: nowrap; }
+.note { font-size: 13px; font-weight: 450; line-height: 1.45; color: var(--ash); }
 .guard-rest { position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: var(--world); visibility: hidden; }
 .guard-after { position: absolute; left: 0; right: 0; top: 50%; padding-top: clamp(28px, 4vw, 56px); display: grid; gap: 16px; max-width: 78ch; visibility: hidden; }
 .guard-after .t-body { max-width: 62ch; }
 .guard.is-calm { height: auto; min-height: 0; overflow: visible; overflow-x: clip; display: grid; gap: 40px; padding-block: var(--section); }
-.guard.is-calm .guard-stage, .guard.is-calm .guard-after { position: static; visibility: visible; padding-block: 0; }
-.guard.is-calm .guard-chart { height: 46svh; }
+.guard.is-calm .guard-stage { position: relative; height: 84svh; min-height: 560px; padding-block: 0; }
+.guard.is-calm .guard-after { position: static; visibility: visible; padding-block: 0; }
 .guard.is-calm .guard-rest { position: static; visibility: visible; margin: 0; }
 
 /* Captions that take turns, and the point of light at the tip of a line */
@@ -357,20 +353,16 @@
 .shot { position: relative; height: 100svh; min-height: 620px; overflow: hidden; background: var(--night); }
 .shot-eye { position: absolute; inset: 0; visibility: hidden; }
 .shot-stage { position: absolute; inset: 0; --o: 1; --lit: 1; }
-.shot-stage svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.shot-price { fill: none; stroke: var(--bone); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .shot-zone { position: absolute; left: var(--entry-x); right: 0; overflow: hidden; opacity: calc(var(--o) * 12); }
 .shot-zone span { position: absolute; left: 14px; opacity: var(--o); }
 .shot-target { top: calc(var(--entry) - var(--o) * var(--target)); height: calc(var(--o) * var(--target)); color: var(--world); border-top: 1.5px solid color-mix(in srgb, var(--world) 62%, transparent); background: linear-gradient(to top, transparent, color-mix(in srgb, var(--world) 10%, transparent)); }
 .shot-target span { top: 10px; }
 .shot-stop { top: var(--entry); height: calc(var(--o) * var(--stop)); color: var(--ash); border-bottom: 1.5px solid var(--unlit-edge); background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--unlit) 42%, transparent)); }
 .shot-stop span { bottom: 10px; }
-.shot-taken { position: absolute; left: 0; right: 0; top: calc(var(--entry) - var(--target)); height: 3px; margin-top: -1px; background: color-mix(in srgb, var(--world) 78%, var(--bone)); transform: scaleX(var(--lit)); transform-origin: var(--end-x) 50%; }
+.shot-taken { position: absolute; left: 0; right: 0; top: calc(var(--entry) - var(--target)); height: 3px; margin-top: -1px; background: color-mix(in srgb, var(--world) 78%, var(--bone)); transform: scaleX(var(--lit)); transform-origin: 90% 50%; }
 .shot-taken::before { content: ""; position: absolute; inset: -90px 0; opacity: var(--lit); background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--world) 30%, transparent) 50%, transparent); }
-.shot-entry { position: absolute; left: var(--entry-x); top: var(--entry); width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; background: var(--bone); opacity: calc(var(--o) * 12); }
-.shot-entry span { position: absolute; right: 16px; bottom: 14px; }
-.shot-tip { left: var(--end-x); top: calc(var(--entry) - var(--target)); }
-.conv-tip { visibility: hidden; }
+.shot-entry { position: absolute; right: calc(100% - var(--entry-x) + 16px); top: calc(var(--entry) - 2.5%); transform: translateY(-100%); opacity: calc(var(--o) * 12); }
+.shot-note { position: absolute; right: var(--gutter); top: calc(var(--entry) + var(--stop)); margin-top: 10px; opacity: calc(var(--o) * 12); }
 .shot .caps { position: absolute; inset: auto 0 0 0; padding-bottom: clamp(28px, 4vw, 64px); }
 .shot.is-calm { height: auto; min-height: 0; overflow: visible; display: grid; gap: 40px; padding-block: var(--section); }
 .shot.is-calm .shot-stage { position: relative; height: 62svh; order: 1; }
@@ -379,27 +371,27 @@
 .shot.is-calm .cap, .conv.is-calm .cap { grid-area: auto; }
 
 /* Convergence */
-.conv { position: relative; height: 100svh; min-height: 640px; overflow: hidden; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 14px; padding-block: clamp(20px, 3vw, 44px) clamp(28px, 4vw, 64px); background: var(--night); }
-.conv-field { position: relative; min-height: 0; container-type: size; }
-.conv-field svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.conv-field path { fill: none; vector-effect: non-scaling-stroke; }
-.conv-line { stroke: var(--world); stroke-width: 1.5; opacity: 0.6; transition: opacity 260ms var(--ease-out), stroke 260ms var(--ease-out); }
-.conv-line.is-hot { stroke: color-mix(in srgb, var(--world) 30%, var(--bone)); stroke-width: 2.5; opacity: 1; }
-.conv.has-hot .conv-line:not(.is-hot) { opacity: 0.13; }
-.conv-trunk, .conv-frame { stroke: color-mix(in srgb, var(--world) 50%, var(--bone)); stroke-width: 2.5; }
-.conv-halo { stroke: var(--world); stroke-width: 18; opacity: 0.42; filter: blur(9px); }
-.conv-names { position: absolute; inset: 0; list-style: none; margin: 0; display: grid; grid-template-rows: repeat(11, minmax(0, 1fr)); justify-items: start; pointer-events: none; }
-.conv-names li { display: flex; align-items: stretch; min-height: 0; }
-.conv-name { pointer-events: auto; cursor: pointer; display: flex; align-items: flex-end; padding-bottom: 1.25cqh; font-size: min(clamp(34px, 5.4vw, 92px), 7cqh); font-weight: 820; font-stretch: 62%; line-height: 1; letter-spacing: -0.03em; color: var(--ash); transition: color 260ms var(--ease-out); }
+.conv { position: relative; height: 100svh; min-height: 640px; overflow: hidden; background: var(--night); }
+.conv-stage { position: absolute; inset: 0; container-type: size; }
+.conv-names { position: absolute; inset: 0; list-style: none; margin: 0; padding: 0; pointer-events: none; }
+.conv-names li { position: absolute; left: var(--gutter); top: var(--wide); height: 6.8cqh; display: flex; transform: translateY(-100%); }
+.conv-name { pointer-events: auto; cursor: pointer; display: flex; align-items: flex-end; padding-bottom: 0.9cqh; font-size: min(clamp(34px, 5.4vw, 92px), 4.9cqh); font-weight: 820; font-stretch: 62%; line-height: 1; letter-spacing: -0.03em; color: var(--ash); transition: color 260ms var(--ease-out); }
 .conv-name.is-hot { color: var(--bone); }
-.conv.has-hot .conv-name:not(.is-hot) { color: var(--ash); }
-.conv-spark { width: 64px; height: 64px; opacity: 0.8; transition: opacity 260ms var(--ease-out); }
-.conv.has-hot .conv-spark:not(.is-hot) { opacity: 0.12; }
-.conv.is-calm .conv-spark { display: none; }
-.conv-label { position: absolute; transform: translateY(calc(-100% - 8px)); color: var(--bone); }
-.conv.is-calm { height: auto; min-height: 0; overflow: visible; padding-block: var(--section); gap: 40px; }
-.conv.is-calm .conv-field { height: 70svh; min-height: 520px; }
-.conv.is-calm .caps { gap: 14px; }
+.conv-frame { position: absolute; left: var(--wl); right: var(--wr); top: var(--wt); height: var(--wh); border: 1.5px solid color-mix(in srgb, var(--world) 50%, var(--bone)); }
+.conv-label { position: absolute; left: 0; bottom: 100%; margin-bottom: 8px; color: var(--bone); }
+.conv-veil { display: none; }
+.conv .caps { position: absolute; inset: auto 0 0 0; padding-bottom: clamp(28px, 4vw, 64px); }
+@media (max-width: 767px) {
+  .conv-names li { left: var(--tall); top: var(--row); height: 44px; transform: translate(-50%, calc(14px - 100%)); }
+  .conv-names li:nth-child(even) { transform: translate(-50%, -14px); }
+  .conv-name { min-width: 44px; justify-content: center; padding: 0 0 6px; font-size: 15.5px; }
+  .conv-names li:nth-child(even) .conv-name { align-items: flex-start; padding: 6px 0 0; }
+  .conv-frame { left: var(--tl); right: var(--tr); top: var(--tt); height: var(--th); }
+  .conv-veil { display: block; position: absolute; inset: auto 0 0 0; height: 23%; background: linear-gradient(to bottom, transparent, var(--night) 70%); }
+}
+.conv.is-calm { height: auto; min-height: 0; overflow: visible; display: grid; gap: 40px; padding-block: var(--section); }
+.conv.is-calm .conv-stage { position: relative; height: 80svh; min-height: 560px; }
+.conv.is-calm .caps { position: static; padding-bottom: 0; gap: 14px; }
 
 /* Live accounts */
 .live { display: grid; gap: clamp(36px, 4vw, 64px) clamp(32px, 6vw, 110px); padding-block: var(--section) clamp(48px, 6vw, 96px); }
@@ -543,7 +535,7 @@
 @media (min-width: 900px) { .rows:not(.rows-one) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rows-one > div { grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); gap: 24px; } }
 
 /* On a robot page the local bar sits over the top of every pinned scene */
-main[data-robot] :is(.gates, .conv) { padding-top: calc(60px + clamp(20px, 3vw, 44px)); }
+main[data-robot] .gates { padding-top: calc(60px + clamp(20px, 3vw, 44px)); }
 main[data-robot] :is(.wall-copy, .bite-copy, .guard-stage) { padding-top: calc(60px + clamp(24px, 3.4vw, 52px)); }
 main[data-robot] :is(.hunt, .live, .specs, .start, .answers) { scroll-margin-top: 60px; }
 

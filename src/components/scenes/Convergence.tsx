@@ -1,88 +1,93 @@
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 
+import { createCandles } from "@/lib/beast/candles";
+import { createRivers, lane } from "@/lib/beast/rivers";
 import { captionTurns } from "@/lib/captions";
-import { type Conv, framePoints, frameOf, linePoints, MARKETS, mergeX, sparkAt } from "@/lib/converge";
+import { FRAME, hourCandles, MARKETS, NAME_ROWS, RIVERS } from "@/lib/converge";
 import { gsap, useGSAP } from "@/lib/gsap";
+import { setLid } from "@/lib/lid";
 import { useMotionOff } from "@/lib/motion";
-import { cutAtLength, pathOf } from "@/lib/polyline";
+import { usePhone } from "@/lib/phone";
 
-const CAPTIONS = ["Five currency pairs. Gold. Four stock indices. Bitcoin.", "One chart runs them all.", "Small losses. Bigger wins.", "And no AI in this one. On purpose."];
+const CAPTIONS = [
+  "Five currency pairs. Gold. Four stock indices. Bitcoin.",
+  "One chart runs them all.",
+  "Small losses. Bigger wins.",
+  "And no AI in this one. On purpose.",
+];
 /** When each caption opens, on a scroll of 100. */
 const TURNS = [0, 46, 72, 87];
-/** The finished picture: one line, its frame drawn. */
-const done = (phone: boolean): Conv => ({ p: 1, frame: 1, t: 3, phone });
-const MID = Math.floor(MARKETS.length / 2);
-/** The single bright line, from where the eleven have met. */
-const trunkOf = (c: Conv) => linePoints(MID, c, Math.min(mergeX(c.p, c.phone), 1), 48);
 
-/** Chapter 6: eleven markets bend into one line, and that line draws one chart. */
+const pc = (v: number) => `${(v * 100).toFixed(2)}%`;
+/** Both layouts are written in the page: the stylesheet picks one, so nothing jumps when the page wakes up. */
+const PLACE = {
+  "--wl": pc(FRAME.wide.left),
+  "--wr": pc(FRAME.wide.right),
+  "--wt": pc(FRAME.wide.top),
+  "--wh": pc(FRAME.wide.height),
+  "--tl": pc(FRAME.tall.left),
+  "--tr": pc(FRAME.tall.right),
+  "--tt": pc(FRAME.tall.top),
+  "--th": pc(FRAME.tall.height),
+} as CSSProperties;
+const nameAt = (i: number) =>
+  ({
+    "--wide": pc(lane(i, RIVERS.wide)),
+    "--tall": pc(lane(i, RIVERS.tall)),
+    "--row": pc(NAME_ROWS[i % 2]),
+  }) as CSSProperties;
+
+/** Chapter 6: eleven markets become one line, and that line opens one chart. */
 export function Convergence() {
   const calm = useMotionOff();
+  const phone = usePhone();
   const root = useRef<HTMLElement>(null);
-  const [phone, setPhone] = useState(false);
+  const rivers = useRef<ReturnType<typeof createRivers> | null>(null);
   const [hot, setHot] = useState<number | null>(null);
   /** On touch: was this name already lit when the finger came down? */
   const touched = useRef<boolean | null>(null);
 
-  useEffect(() => {
-    const mq = window.matchMedia("(max-width: 767px)");
-    const size = () => setPhone(mq.matches);
-    size();
-    mq.addEventListener("change", size);
-    return () => mq.removeEventListener("change", size);
-  }, []);
-
   useGSAP(
     () => {
       const el = root.current;
-      const halo = el?.querySelector<SVGPathElement>(".conv-halo");
-      const trunk = el?.querySelector<SVGPathElement>(".conv-trunk");
-      const frame = el?.querySelector<SVGPathElement>(".conv-frame");
-      const tip = el?.querySelector<HTMLElement>(".conv-tip");
-      const label = el?.querySelector<HTMLElement>(".conv-label");
-      if (!el || !halo || !trunk || !frame || !tip || !label) return undefined;
-      const lines = gsap.utils.toArray<SVGPathElement>(".conv-line", el);
-      const sparks = gsap.utils.toArray<HTMLElement>(".conv-spark", el);
+      const field = el?.querySelector<HTMLCanvasElement>(".conv-rivers");
+      const frame = el?.querySelector<HTMLElement>(".conv-frame");
+      const chart = el?.querySelector<HTMLCanvasElement>(".conv-candles");
+      if (!el || !field || !frame || !chart) return undefined;
       const caps = gsap.utils.toArray<HTMLElement>(".cap", el);
-      const box = framePoints(phone);
-      const draw = (c: Conv) => {
-        lines.forEach((line, i) => line.setAttribute("d", pathOf(linePoints(i, c))));
-        sparks.forEach((spark, i) => {
-          const [x, y] = sparkAt(i, c);
-          spark.style.left = `${(x * 100).toFixed(2)}%`;
-          spark.style.top = `${(y * 100).toFixed(2)}%`;
-        });
-        const one = c.p > 0.3 ? pathOf(trunkOf(c)) : "";
-        const drawn = cutAtLength(box, c.frame);
-        const edge = c.frame > 0 ? pathOf(drawn) : "";
-        trunk.setAttribute("d", one);
-        frame.setAttribute("d", edge);
-        halo.setAttribute("d", one + edge);
-        const at = drawn[drawn.length - 1];
-        tip.style.left = `${at[0] / 10}%`;
-        tip.style.top = `${at[1] / 10}%`;
-        tip.style.visibility = c.frame > 0 && c.frame < 1 ? "visible" : "hidden";
-        label.style.opacity = Math.min(c.frame * 8, 1).toFixed(3);
-        el.dataset["merged"] = c.p >= 1 ? "1" : "0";
-      };
       const clear = () => {
-        caps.forEach((cap) => cap.removeAttribute("style"));
-        draw(done(phone));
+        [frame, ...caps].forEach((n) => n.removeAttribute("style"));
+        el.dataset["merged"] = "1";
       };
       clear();
-      if (calm) return undefined;
-      const now: Conv = { p: 0, frame: 0, t: 0, phone };
-      let live = false;
-      const tick = (time: number) => {
-        if (!live) return;
-        now.t = time;
-        draw(now);
-      };
-      draw(now);
-      gsap.ticker.add(tick);
-      // the lines only move while the scene is on screen
-      const io = new IntersectionObserver((entries) => (live = entries.some((e) => e.isIntersecting)));
+      const lines = createRivers(field, { ...(phone ? RIVERS.tall : RIVERS.wide), still: calm });
+      const candles = createCandles(chart, { ...hourCandles(phone), still: calm });
+      rivers.current = lines;
+      // nothing is drawn while the scene is off screen
+      const io = new IntersectionObserver((entries) => {
+        const on = entries.some((e) => e.isIntersecting);
+        lines.setVisible(on);
+        candles.setVisible(on);
+      });
       io.observe(el);
+      const end = () => {
+        io.disconnect();
+        rivers.current = null;
+        lines.destroy();
+        candles.destroy();
+      };
+      if (calm) {
+        lines.set(1);
+        candles.set(1);
+        return end;
+      }
+      const s = { p: 0, frame: 0, chart: 0 };
+      const join = () => {
+        lines.set(s.p);
+        el.dataset["merged"] = s.p >= 1 ? "1" : "0";
+      };
+      join();
+      setLid(frame, 0);
       const tl = gsap.timeline({
         defaults: { ease: "none" },
         scrollTrigger: {
@@ -95,35 +100,39 @@ export function Convergence() {
           invalidateOnRefresh: true,
         },
       });
-      tl.to(now, { p: 1, duration: 42, ease: "power1.inOut" }, 8).to(now, { frame: 1, duration: 20 }, 50).set({}, {}, 100);
+      // the lines come together, the frame opens, and the chart builds itself inside it
+      tl.to(s, { p: 1, duration: 40, onUpdate: join }, 6)
+        .to(
+          s,
+          { frame: 1, duration: 3, ease: "power2.inOut", onUpdate: () => setLid(frame, s.frame) },
+          47,
+        )
+        .to(s, { chart: 1, duration: 34, onUpdate: () => candles.set(s.chart) }, 50)
+        .set({}, {}, 100);
       const words = captionTurns(tl, caps, TURNS);
       return () => {
-        gsap.ticker.remove(tick);
-        io.disconnect();
         words();
+        end();
         clear();
       };
     },
     { scope: root, dependencies: [calm, phone], revertOnUpdate: true },
   );
 
-  const f = frameOf(phone);
-  const still = done(phone);
+  useEffect(() => rivers.current?.focus(hot ?? -1), [hot, calm, phone]);
+
   return (
-    <section ref={root} className={`conv ${calm ? "is-calm" : ""} ${hot === null ? "" : "has-hot"}`} aria-label="Eleven markets, one chart">
+    <section
+      ref={root}
+      className={`conv ${calm ? "is-calm" : ""}`}
+      aria-label="Eleven markets, one chart"
+    >
       <h3 className="sr-only-text">Convergence.</h3>
-      <div className="conv-field">
-        <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+      <div className="conv-stage" style={PLACE}>
+        <canvas className="conv-rivers" aria-hidden="true" />
+        <ul className="conv-names">
           {MARKETS.map((m, i) => (
-            <path key={m} className={`conv-line ${hot === i ? "is-hot" : ""}`} data-market={m} d={pathOf(linePoints(i, still))} />
-          ))}
-          <path className="conv-halo" d={pathOf(trunkOf(still)) + pathOf(framePoints(phone))} />
-          <path className="conv-trunk" d={pathOf(trunkOf(still))} />
-          <path className="conv-frame" d={pathOf(framePoints(phone))} />
-        </svg>
-        <ul className="conv-names gutter">
-          {MARKETS.map((m, i) => (
-            <li key={m}>
+            <li key={m} style={nameAt(i)}>
               <button
                 type="button"
                 className={`conv-name ${hot === i ? "is-hot" : ""}`}
@@ -145,13 +154,11 @@ export function Convergence() {
             </li>
           ))}
         </ul>
-        <span className="t-small conv-label" style={{ left: `${f.x0 * 100}%`, top: `${f.y0 * 100}%` }}>
-          EURUSD, H1
-        </span>
-        {MARKETS.map((m, i) => (
-          <span key={m} className={`tip conv-spark ${hot === i ? "is-hot" : ""}`} />
-        ))}
-        <span className="tip conv-tip" />
+        <div className="conv-frame" aria-hidden="true">
+          <span className="t-small conv-label">EURUSD, H1</span>
+          <canvas className="conv-candles" />
+        </div>
+        <div className="conv-veil" aria-hidden="true" />
       </div>
       <ol className="caps gutter">
         {CAPTIONS.map((text) => (

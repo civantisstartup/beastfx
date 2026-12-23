@@ -1,119 +1,170 @@
-import { type CSSProperties, useMemo, useRef } from "react";
+import { type CSSProperties, useMemo, useRef, useState } from "react";
 
 import { LazyMount } from "@/components/frame/LazyMount";
 import { Eye } from "@/components/webgl/eye/Eye";
 import { createEyeState } from "@/components/webgl/eye/eyeState";
+import { createCandles } from "@/lib/beast/candles";
 import { captionTurns } from "@/lib/captions";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { setLid } from "@/lib/lid";
 import { useMotionOff } from "@/lib/motion";
-import { pathOf } from "@/lib/polyline";
-import { SHOT, SHOT_ENTRY_AT, SHOT_PRICE, shotTo } from "@/lib/shot";
+import { usePhone } from "@/lib/phone";
+import { SHOT_AT, shotCandles } from "@/lib/shot";
 
-const CAPTIONS = ["It goes in with both exits already set.", "No second bet. No averaging down. It holds.", "Taken.", "Then it waits."];
+const CAPTIONS = [
+  "It goes in with both exits already set.",
+  "No second bet. No averaging down. It holds.",
+  "Taken.",
+  "Then it waits.",
+];
 /** When each caption opens, on a scroll of 100. */
 const TURNS = [20, 36, 70, 89];
 /** Half closed. */
 const WAIT = 0.4;
 
-const pc = (v: number) => `${v / 10}%`;
-const PLACE = { "--entry-x": pc(SHOT.entryX), "--entry": pc(SHOT.entryY), "--target": pc(SHOT.target), "--stop": pc(SHOT.stop), "--end-x": pc(SHOT.endX) } as CSSProperties;
+const pc = (v: number) => `${(v * 100).toFixed(2)}%`;
+const PLACE = {
+  "--entry-x": pc(SHOT_AT.entryX),
+  "--entry": pc(SHOT_AT.entryY),
+  "--target": pc(SHOT_AT.target),
+  "--stop": pc(SHOT_AT.stop),
+} as CSSProperties;
+/** Where in the scroll the last candle closes on the target. */
+const TAKEN = 0.7;
+/** Where in the scroll the eye that waits comes in. Before that it is not drawn. */
+const WAITS = 0.84;
 
 /** Chapter 5: one trade, from the entry to the target, then the wait. */
 export function OneShot() {
   const calm = useMotionOff();
+  const phone = usePhone();
   const root = useRef<HTMLElement>(null);
+  const [waits, setWaits] = useState(false);
   const eye = useMemo(() => createEyeState({ open: WAIT, pupil: 0.1, chart: 0.7 }), []);
 
   useGSAP(
     () => {
       const el = root.current;
       const stage = el?.querySelector<HTMLElement>(".shot-stage");
-      const path = el?.querySelector<SVGPathElement>(".shot-price");
-      const tip = el?.querySelector<HTMLElement>(".shot-tip");
+      const canvas = el?.querySelector<HTMLCanvasElement>(".shot-candles");
       const eyeBox = el?.querySelector<HTMLElement>(".shot-eye");
-      if (!el || !stage || !path || !tip || !eyeBox) return undefined;
+      if (!el || !stage || !canvas || !eyeBox) return undefined;
       const caps = gsap.utils.toArray<HTMLElement>(".cap", el);
       const clear = () => {
-        [stage, tip, eyeBox, ...caps].forEach((n) => n.removeAttribute("style"));
+        [stage, eyeBox, ...caps].forEach((n) => n.removeAttribute("style"));
         Object.entries(PLACE).forEach(([k, v]) => stage.style.setProperty(k, String(v)));
-        path.setAttribute("d", pathOf(SHOT_PRICE));
         eye.open = WAIT;
         delete el.dataset["taken"];
       };
       clear();
-      if (calm) return undefined;
-      const small = window.innerWidth < 768;
+      const candles = createCandles(canvas, { ...shotCandles(phone), still: calm });
+      // the candles only move while the scene is on screen
+      const io = new IntersectionObserver((entries) =>
+        candles.setVisible(entries.some((e) => e.isIntersecting)),
+      );
+      io.observe(el);
+      const end = () => {
+        io.disconnect();
+        candles.destroy();
+      };
+      if (calm) {
+        candles.set(1);
+        return end;
+      }
       const s = { f: 0, o: 0, lit: 0, lid: 1 };
-      const draw = () => {
-        const points = shotTo(s.f);
-        const at = points[points.length - 1];
-        path.setAttribute("d", pathOf(points));
-        tip.style.left = pc(at[0]);
-        tip.style.top = pc(at[1]);
-      };
+      const price = () => candles.set(s.f);
       const exits = () => stage.style.setProperty("--o", s.o.toFixed(4));
-      const light = () => {
-        stage.style.setProperty("--lit", s.lit.toFixed(4));
-        el.dataset["taken"] = s.lit > 0 ? "1" : "0";
-      };
-      draw();
+      const light = () => stage.style.setProperty("--lit", s.lit.toFixed(4));
       exits();
       light();
       eye.open = 0;
       gsap.set(eyeBox, { autoAlpha: 0 });
+      // the target is touched: a wave of light travels back through the candles, in 900ms
+      const wave = { v: 0 };
+      const flare = gsap.fromTo(
+        wave,
+        { v: 0 },
+        {
+          v: 1.15,
+          duration: 0.9,
+          ease: "none",
+          paused: true,
+          onUpdate: () => candles.flare(wave.v),
+          onComplete: () => candles.flare(-1),
+        },
+      );
+      let taken = false;
       const tl = gsap.timeline({
         defaults: { ease: "none" },
         scrollTrigger: {
           trigger: el,
           start: "top top",
-          end: () => `+=${window.innerHeight * (small ? 1.82 : 2.6)}`,
+          end: () => `+=${window.innerHeight * (phone ? 1.82 : 2.6)}`,
           pin: true,
           scrub: 0.8,
           anticipatePin: 1,
           invalidateOnRefresh: true,
         },
+        onUpdate: () => {
+          setWaits(tl.progress() >= WAITS);
+          const now = tl.progress() >= TAKEN - 0.0005;
+          if (now === taken) return;
+          taken = now;
+          el.dataset["taken"] = now ? "1" : "0";
+          flare.pause();
+          candles.flare(-1);
+          if (now) flare.restart();
+        },
       });
-      // it comes in, the two exits open like lids, it hesitates, it touches the target
-      tl.to(s, { f: SHOT_ENTRY_AT, duration: 20, onUpdate: draw }, 0)
+      // the candles before the entry, the two exits open like lids, it drops, holds, comes back, and touches the target
+      tl.to(s, { f: 1 / 3, duration: 18, onUpdate: price }, 2)
         .to(s, { o: 1, duration: 8, ease: "power3.inOut", onUpdate: exits }, 20)
-        .to(s, { f: 1, duration: 42, onUpdate: draw }, 28)
-        .to(s, { lit: 1, duration: 6, ease: "power2.out", onUpdate: light }, 70)
+        .to(s, { f: 1, duration: 42, onUpdate: price }, 28)
+        .to(s, { lit: 1, duration: 6, ease: "power2.out", onUpdate: light }, TAKEN * 100)
         // everything clears, and one eye waits
-        .to(s, { lid: 0, duration: 5, ease: "power2.inOut", onUpdate: () => setLid(stage, s.lid) }, 81)
+        .to(
+          s,
+          { lid: 0, duration: 5, ease: "power2.inOut", onUpdate: () => setLid(stage, s.lid) },
+          81,
+        )
         .to(eyeBox, { autoAlpha: 1, duration: 1 }, 85)
         .to(eye, { open: WAIT, duration: 10, ease: "power2.out" }, 86)
         .set({}, {}, 100);
       const words = captionTurns(tl, caps, TURNS);
       return () => {
+        flare.kill();
         words();
+        end();
         clear();
       };
     },
-    { scope: root, dependencies: [calm], revertOnUpdate: true },
+    { scope: root, dependencies: [calm, phone], revertOnUpdate: true },
   );
 
   return (
     <section ref={root} className={`shot ${calm ? "is-calm" : ""}`} aria-label="One shot">
       <h3 className="sr-only-text">One shot.</h3>
       <LazyMount className="shot-eye">
-        <Eye state={eye} palette="ember" mode={calm ? "still" : "live"} className="block h-full w-full" />
+        <Eye
+          state={eye}
+          palette="ember"
+          mode={calm ? "still" : waits ? "live" : "rest"}
+          className="block h-full w-full"
+        />
       </LazyMount>
-      <div className="shot-stage" style={PLACE} aria-hidden="true">
-        <div className="shot-zone shot-target">
+      <div className="shot-stage" style={PLACE}>
+        <div className="shot-zone shot-target" aria-hidden="true">
           <span className="t-small">Target</span>
         </div>
-        <div className="shot-zone shot-stop">
+        <div className="shot-zone shot-stop" aria-hidden="true">
           <span className="t-small">Stop</span>
         </div>
-        <div className="shot-taken" />
-        <svg viewBox="0 0 1000 1000" preserveAspectRatio="none">
-          <path className="shot-price" d={pathOf(SHOT_PRICE)} />
-        </svg>
-        <span className="shot-entry">
-          <span className="t-small ash">Entry</span>
+        <div className="shot-taken" aria-hidden="true" />
+        <canvas className="shot-candles" aria-hidden="true" />
+        <span className="t-small ash shot-entry" aria-hidden="true">
+          Entry
         </span>
-        <span className="tip shot-tip" />
+        <span className="note shot-note">Illustration.</span>
       </div>
       <ol className="caps gutter">
         {CAPTIONS.map((text) => (

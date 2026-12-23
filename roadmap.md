@@ -1,7 +1,7 @@
 # Second pass (docs/beast-fx-second-pass.md)
 
 - [x] Part 1: the robot names cast in gold.
-- [ ] Part 2: candlesticks. Waits for the client's next message.
+- [x] Part 2: candlesticks (the limit, one shot, eleven markets).
 - [ ] Part 3: the phone. Waits for the client.
 - [ ] Part 4: sound. Waits for the client.
 - [ ] Part 5: the best of the record. Waits for the client.

@@ -1,51 +1,86 @@
 import { describe, expect, it } from "vitest";
 
 import { robots } from "@/content/facts";
-import { type Conv, CENTRE, lineY, MARKETS, rhythmOf, rowY } from "@/lib/converge";
-import { SHOT, SHOT_PRICE, shotTo } from "@/lib/shot";
+import { GUARD, halve, HOUR, SHOT } from "@/lib/beast/candles";
+import { lane } from "@/lib/beast/rivers";
+import { FRAME, hourCandles, MARKETS, RIVERS } from "@/lib/converge";
+import { GUARD_LIMIT, guardCandles } from "@/lib/guard";
+import { SHOT_AT, shotCandles, shotY } from "@/lib/shot";
 
 describe("The Invincible, one shot", () => {
   it("draws the stop at twice the distance of the target", () => {
-    const target = SHOT.entryY - SHOT.targetY;
-    const stop = SHOT.stopY - SHOT.entryY;
-    expect(target).toBeGreaterThan(0);
-    expect(stop).toBe(2 * target);
+    expect(SHOT_AT.entryX).toBe(0.3);
+    expect(SHOT_AT.entryY).toBe(0.33);
+    expect(SHOT_AT.targetY).toBeCloseTo(0.14, 9);
+    expect(SHOT_AT.stopY).toBeCloseTo(0.71, 9);
+    expect(SHOT_AT.stop).toBe(2 * SHOT_AT.target);
   });
 
-  it("goes in at the entry, holds without reaching the stop, and touches the target only at the end", () => {
-    expect(SHOT_PRICE).toContainEqual([SHOT.entryX, SHOT.entryY]);
-    for (const [, y] of SHOT_PRICE) expect(y).toBeLessThan(SHOT.stopY);
-    for (const [, y] of SHOT_PRICE.slice(0, -1)) expect(y).toBeGreaterThan(SHOT.targetY);
-    expect(shotTo(1).at(-1)).toEqual([SHOT.endX, SHOT.targetY]);
+  it("goes in where the zones start, holds without reaching the stop, and closes its last candle on the target", () => {
+    for (const phone of [false, true]) {
+      const o = shotCandles(phone);
+      const past = o.past ?? 0;
+      // the entry is the close of the last dim candle, at 30% from the left
+      expect(o.series[past - 1][3]).toBe(0);
+      expect(o.x[0] + (past / o.series.length) * (o.x[1] - o.x[0])).toBeCloseTo(SHOT_AT.entryX, 9);
+      expect(o.y(0)).toBe(SHOT_AT.entryY);
+      for (const c of o.series) expect(o.y(c[2])).toBeLessThan(SHOT_AT.stopY);
+      for (const c of o.series.slice(0, -1)) expect(o.y(c[1])).toBeGreaterThan(SHOT_AT.targetY);
+      expect(shotY(o.series[o.series.length - 1][3])).toBeCloseTo(SHOT_AT.targetY, 9);
+    }
+    expect(shotCandles(false).series).toBe(SHOT);
+    expect(shotCandles(true).series).toEqual(halve(SHOT));
+  });
+});
+
+describe("My AI Gold, the limit", () => {
+  it("closes its last candle exactly on the dashed line, and never goes under it", () => {
+    for (const phone of [false, true]) {
+      const o = guardCandles(phone);
+      expect(o.series).toHaveLength(phone ? GUARD.length / 2 : GUARD.length);
+      expect(o.y(o.series[o.series.length - 1][3])).toBe(GUARD_LIMIT);
+      for (const c of o.series) expect(o.y(c[2])).toBeLessThanOrEqual(GUARD_LIMIT);
+    }
+    expect(GUARD_LIMIT).toBe(0.8);
   });
 });
 
 describe("Unstoppable, convergence", () => {
-  const apart: Conv = { p: 0, frame: 0, t: 1.7, phone: false };
-  const one: Conv = { p: 1, frame: 1, t: 1.7, phone: false };
-
   it("has the eleven markets of the facts, in their order", () => {
     expect(MARKETS).toHaveLength(11);
     expect(MARKETS).toEqual(robots[2].markets);
   });
 
-  it("gives each market its own row and its own rhythm", () => {
-    const ids = MARKETS.map((_, i) => i);
-    expect(new Set(ids.map((i) => lineY(i, 0, apart).toFixed(4))).size).toBe(11);
-    ids.forEach((i) => expect(lineY(i, 0, apart)).toBeCloseTo(rowY(i), 6));
-    for (const key of ["freq", "speed", "amp"] as const)
-      expect(new Set(ids.map((i) => rhythmOf(i)[key].toFixed(4))).size).toBe(11);
+  it("gives each market its own line, inside the band the lines share", () => {
+    for (const o of [RIVERS.wide, RIVERS.tall]) {
+      const lanes = MARKETS.map((_, i) => lane(i, o));
+      expect(o.count).toBe(11);
+      expect(new Set(lanes.map((v) => v.toFixed(4))).size).toBe(11);
+      for (const v of lanes) {
+        expect(v).toBeGreaterThan(o.span[0]);
+        expect(v).toBeLessThan(o.span[1]);
+      }
+    }
   });
 
-  it("keeps the lines apart at first, and makes them one at the end", () => {
-    for (const phone of [false, true]) {
-      const far = MARKETS.map((_, i) => lineY(i, 0.9, { ...apart, phone }));
-      expect(Math.max(...far) - Math.min(...far)).toBeGreaterThan(0.7);
-      for (const x of [0.5, 0.62, 0.8]) {
-        const ys = MARKETS.map((_, i) => lineY(i, x, { ...one, phone }));
-        expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(1e-9);
-      }
-      expect(lineY(0, 0.5, { ...one, phone })).toBeCloseTo(CENTRE, 6);
+  it("ends the single line where the chart frame begins, at its middle", () => {
+    expect(RIVERS.wide.vertical).toBe(false);
+    expect(RIVERS.wide.out).toBe(FRAME.wide.left);
+    expect(RIVERS.wide.cross).toBeCloseTo(FRAME.wide.top + FRAME.wide.height / 2, 9);
+    // on a phone the picture turns by 90 degrees
+    expect(RIVERS.tall.vertical).toBe(true);
+    expect(RIVERS.tall.out).toBe(FRAME.tall.top);
+    expect(RIVERS.tall.cross).toBe(0.5);
+    expect(FRAME.tall.left).toBe(FRAME.tall.right);
+  });
+
+  it("draws fourteen candles in the frame, eleven on a phone, all inside it", () => {
+    expect(hourCandles(false).series).toBe(HOUR);
+    expect(hourCandles(true).series).toEqual(HOUR.slice(0, 11));
+    const y = hourCandles(false).y;
+    for (const c of HOUR) {
+      expect(y(c[1])).toBeGreaterThan(0);
+      expect(y(c[2])).toBeLessThan(1);
     }
   });
 });
