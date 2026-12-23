@@ -5,15 +5,17 @@ import type { Metal, MetalRenderer } from "./metalRenderer";
 type Props = {
   /** The real heading, read by screen readers and search engines. */
   name: string;
-  /** How the name stacks on a phone. */
-  phoneLines: [string, string];
+  /** What the real heading says, when it says more than the metal. */
+  heading?: string;
+  /** How the name stacks on a phone. A single word stays on one line. */
+  phoneLines?: [string, string];
   metal: Metal;
   still: boolean;
   as?: "h1" | "h2";
 };
 
 /** A robot's name machined out of metal. Barely visible in the dark: light crosses it, or the pointer carries it. */
-export function MetalTitle({ name, phoneLines, metal, still, as: Tag = "h2" }: Props) {
+export function MetalTitle({ name, heading, phoneLines, metal, still, as: Tag = "h2" }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [near, setNear] = useState(false);
@@ -35,7 +37,7 @@ export function MetalTitle({ name, phoneLines, metal, still, as: Tag = "h2" }: P
     };
   }, []);
 
-  const [first, second] = phoneLines;
+  const [first, second] = phoneLines ?? [];
   useEffect(() => {
     const el = canvas.current;
     if (!el || !near || phone === null) return;
@@ -50,7 +52,7 @@ export function MetalTitle({ name, phoneLines, metal, still, as: Tag = "h2" }: P
     void import("./metalRenderer").then((m) => {
       if (dead) return;
       try {
-        r = m.createMetalRenderer(el, phone ? [first.toUpperCase(), second.toUpperCase()] : [name.toUpperCase()], metal, still);
+        r = m.createMetalRenderer(el, phone && first && second ? [first.toUpperCase(), second.toUpperCase()] : [name.toUpperCase()], metal, still);
       } catch (err) {
         console.warn(err);
       }
@@ -67,8 +69,8 @@ export function MetalTitle({ name, phoneLines, metal, still, as: Tag = "h2" }: P
   }, [near, phone, name, first, second, metal, still]);
 
   return (
-    <div ref={box} className="metal">
-      <Tag className={failed ? "metal-plain" : "sr-only-text"}>{name}</Tag>
+    <div ref={box} className={phoneLines ? "metal" : "metal metal-one"}>
+      <Tag className={failed ? "metal-plain" : "sr-only-text"}>{heading ?? name}</Tag>
       {failed ? null : <canvas ref={canvas} className="metal-canvas" aria-hidden="true" />}
     </div>
   );
