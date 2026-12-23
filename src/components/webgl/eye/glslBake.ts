@@ -65,3 +65,38 @@ void main(){
   vec3 n = normalize(vec3(-hx / (2. * e) * .16, -hy / (2. * e) * .16, 1.));
   o = vec4(n.xy * .5 + .5, c.x, c.y);
 }`;
+
+/** The same four channels, taken from the photographed iris (already unwrapped: x = angle, y = pupil edge to rim). */
+export const BAKE_IRIS_PHOTO = /* glsl */ `#version 300 es
+precision highp float;
+uniform sampler2D uSrc;
+in vec2 vUv; out vec4 o;
+${COMMON}
+void main(){
+  float a = vUv.x, r = vUv.y;
+  float f = texture(uSrc, vUv).r;
+  float mid = textureLod(uSrc, vUv, 3.).r;
+  float low = textureLod(uSrc, vUv, 5.).r;
+  vec2 c = vec2(cos(a * TAU), sin(a * TAU)) * (.4 + r);
+  float m = fbm(c * 2.9 + fbm(c * 5.5 + 4.) * 1.1);
+  /* tortoiseshell: the photo's own dark patches, plus a larger uneven marbling */
+  float marb = max(smoothstep(.55, .68, m) * .8, smoothstep(.40, .24, low));
+  marb *= .70 + .30 * smoothstep(.75, .25, f);
+  o = vec4(f, marb, fbm(c * 2.1 + 70.), clamp((f - mid) * 1.5 + .5, 0., 1.));
+}`;
+
+/** Photographed scales: RG normal, B height, A the fine surface. The source mirrors, so it tiles. */
+export const BAKE_SKIN_PHOTO = /* glsl */ `#version 300 es
+precision highp float;
+uniform sampler2D uSrc;
+in vec2 vUv; out vec4 o;
+/* fine: the walls of the grooves. dome: every scale is rounded, not a plateau */
+vec2 grad(float lod, float e){
+  return vec2(textureLod(uSrc, vUv + vec2(e, 0.), lod).r - textureLod(uSrc, vUv - vec2(e, 0.), lod).r,
+              textureLod(uSrc, vUv + vec2(0., e), lod).r - textureLod(uSrc, vUv - vec2(0., e), lod).r) / (2. * e);
+}
+void main(){
+  vec2 g = grad(2., 2. / 1024.) * .016 + grad(4.6, 12. / 1024.) * .17;
+  vec3 n = normalize(vec3(-g, 1.));
+  o = vec4(n.xy * .5 + .5, textureLod(uSrc, vUv, 2.5).r, texture(uSrc, vUv).r);
+}`;

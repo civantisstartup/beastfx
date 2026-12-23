@@ -1,14 +1,18 @@
 import { type EyePalette, type EyeState, paletteToLinear } from "./eyeState";
-import { bake, compile } from "./gl";
-import { BAKE_IRIS, BAKE_SKIN } from "./glslBake";
+import { eyePhotosNow, loadEyePhotos } from "./eyePhotos";
+import { bake, compile, photo } from "./gl";
+import { BAKE_IRIS, BAKE_IRIS_PHOTO, BAKE_SKIN, BAKE_SKIN_PHOTO } from "./glslBake";
 import { EYE_FRAG } from "./glslEye";
+import { POST_FRAG } from "./glslPost";
 import { bindPointer, createGaze } from "./pointer";
 
 const UNIFORMS = [
-  "uRes", "uTime", "uOpen", "uPupil", "uCandle", "uDive", "uChart", "uLit", "uPower", "uUnit",
+  "uRes", "uTime", "uOpen", "uPupil", "uCandle", "uDive", "uChart", "uLit", "uPower", "uUnit", "uMirror", "uEnc",
   "uCenter", "uGaze", "uLight", "uC0", "uC1", "uC2", "uC3", "uIris", "uSkin",
 ] as const;
 type U = Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>;
+const POST_UNIFORMS = ["uScene", "uRes", "uCenter", "uTime", "uDive", "uUnit", "uEnc"] as const;
+type PU = Record<(typeof POST_UNIFORMS)[number], WebGLUniformLocation | null>;
 
 /** live: follows the pointer. rest: dark, draws only when its state changes. still: lit, open, motionless. */
 export type EyeMode = "live" | "rest" | "still";
@@ -27,6 +31,14 @@ export function createEyeRenderer(canvas: HTMLCanvasElement, state: EyeState, pa
   bindPointer();
   const gaze = createGaze();
   let u = {} as U;
+  let pu = {} as PU;
+  let prog: WebGLProgram | null = null;
+  let post: WebGLProgram | null = null;
+  let scene: WebGLTexture | null = null;
+  let fbo: WebGLFramebuffer | null = null;
+  let sceneSize = "";
+  let enc = 0;
+  let alive = true;
   let ready = false;
   let visible = true;
   let raf = 0;
@@ -39,23 +51,74 @@ export function createEyeRenderer(canvas: HTMLCanvasElement, state: EyeState, pa
   let colors = paletteToLinear(palette);
   let target = colors;
 
-  function init() {
-    if (!gl) return;
-    const vao = gl.createVertexArray();
-    gl.bindVertexArray(vao);
-    const iris = bake(gl, BAKE_IRIS, 2048, 512, false);
-    const skin = bake(gl, BAKE_SKIN, 512, 512, true);
-    const prog = compile(gl, EYE_FRAG);
-    gl.useProgram(prog);
-    u = Object.fromEntries(UNIFORMS.map((n) => [n, gl.getUniformLocation(prog, n)])) as U;
+  /** Units 0 and 1: iris and skin. Photographs when they are here, drawn textures until then. */
+  function textures() {
+    if (!gl || !prog) return;
+    const shot = eyePhotosNow();
+    let iris: WebGLTexture;
+    let skin: WebGLTexture;
+    if (shot) {
+      const a = photo(gl, shot.iris, "repeat", "clamp");
+      iris = bake(gl, BAKE_IRIS_PHOTO, 2048, 512, "repeat", "clamp", a);
+      const b = photo(gl, shot.skin, "mirror", "mirror");
+      skin = bake(gl, BAKE_SKIN_PHOTO, 1024, 1024, "mirror", "mirror", b);
+      gl.deleteTexture(a);
+      gl.deleteTexture(b);
+    } else {
+      iris = bake(gl, BAKE_IRIS, 2048, 512, "repeat", "clamp");
+      skin = bake(gl, BAKE_SKIN, 512, 512, "repeat", "repeat");
+    }
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, iris);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, skin);
+    gl.useProgram(prog);
+    gl.uniform1f(u.uMirror, shot ? 1 : 0);
+    sig = "";
+  }
+
+  function init() {
+    if (!gl) return;
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    // light is kept in half floats when the device can draw into them
+    enc = gl.getExtension("EXT_color_buffer_float") ? 0 : 1;
+    prog = compile(gl, EYE_FRAG);
+    post = compile(gl, POST_FRAG);
+    const p = prog;
+    const q = post;
+    u = Object.fromEntries(UNIFORMS.map((n) => [n, gl.getUniformLocation(p, n)])) as U;
+    pu = Object.fromEntries(POST_UNIFORMS.map((n) => [n, gl.getUniformLocation(q, n)])) as PU;
+    gl.useProgram(prog);
     gl.uniform1i(u.uIris, 0);
     gl.uniform1i(u.uSkin, 1);
+    gl.uniform1f(u.uEnc, enc);
+    gl.useProgram(post);
+    gl.uniform1i(pu.uScene, 2);
+    gl.uniform1f(pu.uEnc, enc);
+    scene = gl.createTexture();
+    fbo = gl.createFramebuffer();
+    sceneSize = "";
+    textures();
     ready = true;
-    sig = "";
+  }
+
+  /** The eye is drawn into this, then finished on screen. */
+  function sceneTarget() {
+    if (!gl || !scene || !fbo) return;
+    const size = `${canvas.width}x${canvas.height}`;
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, scene);
+    if (size === sceneSize) return;
+    sceneSize = size;
+    if (enc) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, canvas.width, canvas.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, canvas.width, canvas.height, 0, gl.RGBA, gl.HALF_FLOAT, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, scene, 0);
   }
 
   function resize() {
@@ -112,6 +175,9 @@ export function createEyeRenderer(canvas: HTMLCanvasElement, state: EyeState, pa
         resize();
       }
     }
+    sceneTarget();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.useProgram(prog);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(u.uRes, canvas.width, canvas.height);
     gl.uniform1f(u.uTime, time);
@@ -131,6 +197,16 @@ export function createEyeRenderer(canvas: HTMLCanvasElement, state: EyeState, pa
     gl.uniform3fv(u.uC2, colors.slice(6, 9));
     gl.uniform3fv(u.uC3, colors.slice(9, 12));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    // the finish: focus, bloom, tone map, grain
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.useProgram(post);
+    gl.uniform2f(pu.uRes, canvas.width, canvas.height);
+    gl.uniform2f(pu.uCenter, cx, cy);
+    gl.uniform1f(pu.uTime, time);
+    gl.uniform1f(pu.uDive, s.dive);
+    gl.uniform1f(pu.uUnit, unit);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
   const onLost = (e: Event) => {
@@ -147,6 +223,11 @@ export function createEyeRenderer(canvas: HTMLCanvasElement, state: EyeState, pa
   ro.observe(canvas);
   init();
   resize();
+  if (!eyePhotosNow()) {
+    void loadEyePhotos().then((shot) => {
+      if (shot && alive && ready) textures();
+    });
+  }
   raf = requestAnimationFrame(frame);
 
   return {
@@ -162,6 +243,7 @@ export function createEyeRenderer(canvas: HTMLCanvasElement, state: EyeState, pa
       last = 0;
     },
     destroy: () => {
+      alive = false;
       cancelAnimationFrame(raf);
       ro.disconnect();
       canvas.removeEventListener("webglcontextlost", onLost);

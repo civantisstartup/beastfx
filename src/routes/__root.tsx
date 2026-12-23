@@ -14,6 +14,7 @@ import archivoCss from "@fontsource-variable/archivo/standard.css?url";
 
 import appCss from "../styles.css?url";
 import { SmoothScroll } from "../components/frame/SmoothScroll";
+import { EYE_PHOTO_URLS } from "../components/webgl/eye/eyePhotos";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -96,6 +97,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "stylesheet", href: archivoCss },
+      ...EYE_PHOTO_URLS.map((href) => ({ rel: "preload", as: "image", href })),
       { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
     ],
