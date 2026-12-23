@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { Footer } from "@/components/frame/Footer";
 import { HeroFall } from "@/components/scenes/HeroFall";
+import { MyAiGold } from "@/components/scenes/MyAiGold";
 import { ThreeBeasts } from "@/components/scenes/ThreeBeasts";
 
 const title = "Beast FX: trading robots for MetaTrader by Vitalii Kosov";
@@ -28,6 +29,7 @@ function Page() {
       <main>
         <HeroFall />
         <ThreeBeasts />
+        <MyAiGold />
       </main>
       <Footer />
     </>

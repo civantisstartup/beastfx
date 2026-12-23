@@ -105,5 +105,3 @@ Sentence case everywhere except the hero, robot names and metal titles. Use a re
 **Space.** Page gutter `clamp(16px, 2.4vw, 34px)`. Section padding `clamp(96px, 14vw, 200px)`. 12 columns, 24px gaps. Text sits on the left edge, not centred, except inside the pupil.
 
 **Motion.** `--ease-lid: cubic-bezier(.76,0,.24,1)` for things that open and close. `--ease-out: cubic-bezier(.16,1,.3,1)` for things that respond. Press 120ms, hover 260ms, reveal 500 to 900ms, stagger 70ms. One moving idea per screen: when a scene plays, everything around it is still.
-
-
