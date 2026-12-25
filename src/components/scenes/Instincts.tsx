@@ -1,3 +1,4 @@
+import { Translated } from "@/components/frame/Translated";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { LazyMount } from "@/components/frame/LazyMount";
@@ -43,11 +44,13 @@ export function Instincts() {
       </div>
       <div className="instincts-copy gutter">
         <h3 id="instincts-title" className="t-title">
-          Different instincts.
+          <Translated>Different instincts.</Translated>
         </h3>
         <p className="t-lead">
-          Both hunt gold. My AI Gold reads the one-hour chart, The Invincible the thirty-minute one.
-          Different entries, separate decisions.
+          <Translated>
+            Both hunt gold. My AI Gold reads the one-hour chart, The Invincible the thirty-minute
+            one. Different entries, separate decisions.
+          </Translated>
         </p>
       </div>
     </section>

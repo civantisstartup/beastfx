@@ -1,3 +1,5 @@
+import { useCopy } from "@/lib/localized";
+import { Translated } from "@/components/frame/Translated";
 import { type CSSProperties, useMemo, useRef, useState } from "react";
 
 import { LazyMount } from "@/components/frame/LazyMount";
@@ -42,6 +44,7 @@ const WAITS = 0.84;
 
 /** Chapter 5: one trade, from the entry to the target, then the wait. */
 export function OneShot() {
+  const { t, lang } = useCopy();
   const calm = useMotionOff();
   const phone = usePhone();
   const root = useRef<HTMLElement>(null);
@@ -180,12 +183,14 @@ export function OneShot() {
         clear();
       };
     },
-    { scope: root, dependencies: [calm, phone], revertOnUpdate: true },
+    { scope: root, dependencies: [calm, phone, lang], revertOnUpdate: true },
   );
 
   return (
-    <section ref={root} className={`shot ${calm ? "is-calm" : ""}`} aria-label="One shot">
-      <h3 className="sr-only-text">One shot.</h3>
+    <section ref={root} className={`shot ${calm ? "is-calm" : ""}`} aria-label={t("One shot")}>
+      <h3 className="sr-only-text">
+        <Translated>One shot.</Translated>
+      </h3>
       <LazyMount className="shot-eye">
         <Eye
           state={eye}
@@ -196,22 +201,28 @@ export function OneShot() {
       </LazyMount>
       <div className="shot-stage" style={PLACE}>
         <div className="shot-zone shot-target" aria-hidden="true">
-          <span className="t-small">Target</span>
+          <span className="t-small">
+            <Translated>Target</Translated>
+          </span>
         </div>
         <div className="shot-zone shot-stop" aria-hidden="true">
-          <span className="t-small">Stop</span>
+          <span className="t-small">
+            <Translated>Stop</Translated>
+          </span>
         </div>
         <div className="shot-taken" aria-hidden="true" />
         <canvas className="shot-candles" aria-hidden="true" />
         <span className="t-small ash shot-entry" aria-hidden="true">
-          Entry
+          <Translated>Entry</Translated>
         </span>
-        <span className="note shot-note">Illustration.</span>
+        <span className="note shot-note">
+          <Translated>Illustration.</Translated>
+        </span>
       </div>
       <ol className="caps gutter">
         {CAPTIONS.map((text) => (
           <li key={text} className="t-subtitle cap">
-            {text}
+            <Translated>{text}</Translated>
           </li>
         ))}
       </ol>

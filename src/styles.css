@@ -672,3 +672,26 @@ main[data-robot] :is(.hunt, .live, .specs, .start, .answers) { scroll-margin-top
 ::view-transition-old(root) { animation: page-shut 420ms var(--ease-lid) both; mix-blend-mode: normal; }
 ::view-transition-new(root) { animation: page-open 720ms var(--ease-lid) 420ms both; mix-blend-mode: normal; }
 :root[data-motion="off"]::view-transition-old(root), :root[data-motion="off"]::view-transition-new(root) { animation: none; }
+
+/* Eleven languages: compact controls, unchanged English type and square page geometry. */
+.sound-short { display: none; }
+.menu-language { position: absolute; left: var(--gutter); bottom: 32px; display: flex; gap: 12px; min-height: 44px; align-items: center; color: var(--ash); }
+@media (max-width: 767px) { .sound-short { display: inline; } .header-over-end { gap: 2px; } .header-over-end .header-slim-link { padding-inline: 6px; } }
+@media (max-width: 420px) { .header-slim .sound > span { display: none; } .header-slim-nav { gap: 2px; } .header-slim .pill { font-size: 13px; padding-inline: 10px; } }
+html:not(:lang(en)) .local { grid-template-columns: minmax(0,1fr) auto; }
+html:not(:lang(en)) .local-anchors { min-width: 0; flex-wrap: wrap; }
+html:not(:lang(en)) .t-subtitle { overflow-wrap: anywhere; }
+html:not(:lang(en)) .bite-name { font-size: clamp(34px, 5.8vw, 104px); overflow-wrap: anywhere; }
+html:not(:lang(en)) .slit-label { overflow-wrap: anywhere; }
+html:not(:lang(en)) .header-slim .pill { max-width: 220px; white-space: normal; text-align: center; }
+html[data-gate="on"] .herofall, html[data-gate="on"] .rhero { visibility: hidden; }
+
+html:not(:lang(en)) .facts > div { min-width: 0; }
+html:not(:lang(en)) .facts dd { overflow-wrap: anywhere; }
+
+html:not(:lang(en)) .text-page { grid-template-columns: minmax(0,1fr); }
+html:not(:lang(en)) .text-page > *, html:not(:lang(en)) .text-page section { min-width: 0; }
+html:not(:lang(en)) .text-page .t-title { overflow-wrap: anywhere; }
+
+html:not(:lang(en)) .pill { max-width: 100%; white-space: normal; text-align: center; }
+@media (max-width: 767px) { html:not(:lang(en)) .local .pill { min-width: 0; flex: 1; line-height: 1.25; } html:not(:lang(en)) .slit-range .is-on .slit-label { left: 0; right: 0; transform: none; white-space: normal; } }

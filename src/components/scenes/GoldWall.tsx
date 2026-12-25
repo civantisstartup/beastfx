@@ -1,3 +1,5 @@
+import { useCopy } from "@/lib/localized";
+import { Translated } from "@/components/frame/Translated";
 import { useMemo, useRef } from "react";
 
 import { LazyMount } from "@/components/frame/LazyMount";
@@ -34,6 +36,7 @@ function paint(step: HTMLElement, t: number) {
 
 /** Chapter 4, the wall of scales: 713 of them, then 141, then 102. */
 export function GoldWall() {
+  const { t, f, lang } = useCopy();
   const calm = useMotionOff();
   const phone = usePhone();
   const root = useRef<HTMLElement>(null);
@@ -116,35 +119,43 @@ export function GoldWall() {
       move(2, 1, 66);
       return clear;
     },
-    { scope: root, dependencies: [calm, phone], revertOnUpdate: true },
+    { scope: root, dependencies: [calm, phone, lang], revertOnUpdate: true },
   );
 
   return (
     <section
       ref={root}
       className={`wall ${calm ? "is-calm" : ""}`}
-      aria-label="The pattern library"
+      aria-label={t("The pattern library")}
     >
       <LazyMount className="wall-canvas">
         <Wall control={wall} still={calm} className="block h-full w-full" />
       </LazyMount>
       <div className="wall-shade" />
       <div className="wall-copy gutter">
-        <h3 className="t-title wall-title">Every scale is a market it remembers.</h3>
+        <h3 className="t-title wall-title">
+          <Translated>Every scale is a market it remembers.</Translated>
+        </h3>
         <div className="wall-steps">
           {STEPS.map((step, i) => (
             <div key={step.label} className="wall-step" data-wall-step>
               <p className="t-count" data-wall-figure>
-                {WALL_STAGES[i]}
+                {f.number(WALL_STAGES[i])}
               </p>
-              <p className="t-subtitle">{step.label}</p>
-              <p className="t-body">{step.text}</p>
+              <p className="t-subtitle">
+                <Translated>{step.label}</Translated>
+              </p>
+              <p className="t-body">
+                <Translated>{step.text}</Translated>
+              </p>
             </div>
           ))}
         </div>
         <p className="t-small ash wall-note">
-          Illustration. These lights are not live signals. Nothing learns while it trades: the
-          library is fixed.
+          <Translated>
+            Illustration. These lights are not live signals. Nothing learns while it trades: the
+            library is fixed.
+          </Translated>
         </p>
       </div>
     </section>

@@ -1,3 +1,6 @@
+import { localizedBite } from "@/lib/localized";
+import { useCopy } from "@/lib/localized";
+import { Translated } from "@/components/frame/Translated";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { LazyMount } from "@/components/frame/LazyMount";
@@ -15,6 +18,7 @@ const NAMES = presets.map((p) => p.name);
 
 /** Chapter 4: the risk dial. Seven positions, and the eye obeys. */
 export function GoldBite() {
+  const { t, f, lang } = useCopy();
   const calm = useMotionOff();
   const root = useRef<HTMLElement>(null);
   const [level, setLevel] = useState(defaultPreset);
@@ -26,7 +30,7 @@ export function GoldBite() {
     () => {
       return !calm && root.current ? lidReveal(root.current) : undefined;
     },
-    { scope: root, dependencies: [calm], revertOnUpdate: true },
+    { scope: root, dependencies: [calm, lang], revertOnUpdate: true },
   );
 
   // the heart beats while the dial is on screen, faster at each level. Not in the calm version.
@@ -55,7 +59,7 @@ export function GoldBite() {
       if (calm) Object.assign(eye, biteOf(level));
       else gsap.to(eye, { ...biteOf(level), duration: 0.7, ease: EASE_LID });
     },
-    { scope: root, dependencies: [level, calm] },
+    { scope: root, dependencies: [level, calm, lang] },
   );
 
   return (
@@ -64,7 +68,7 @@ export function GoldBite() {
       className="bite"
       data-world={world}
       data-level={level}
-      aria-label="Risk levels"
+      aria-label={t("Risk levels")}
     >
       <LazyMount className="bite-eye">
         <Eye
@@ -76,19 +80,27 @@ export function GoldBite() {
       </LazyMount>
       <div className="bite-copy gutter">
         <h3 className="t-title bite-title" data-lid="118">
-          You choose how hard it bites.
+          <Translated>You choose how hard it bites.</Translated>
         </h3>
         <div className="bite-now" aria-live="polite">
-          <p className="t-statement bite-name">{preset.name}</p>
-          <p className="t-body">{preset.text}</p>
+          <p className="t-statement bite-name">
+            <Translated>{preset.name}</Translated>
+          </p>
+          <p className="t-body">
+            <Translated>{preset.text}</Translated>
+          </p>
           <dl className="bite-facts">
             <div>
-              <dt className="t-small ash">Trades 0.01 lot for every</dt>
-              <dd className="t-data">{biteStep(level)}</dd>
+              <dt className="t-small ash">
+                <Translated>Trades 0.01 lot for every</Translated>
+              </dt>
+              <dd className="t-data">{f.money(preset.step)}</dd>
             </div>
             <div>
-              <dt className="t-small ash">Position size</dt>
-              <dd className="t-data">{biteSize(level)}</dd>
+              <dt className="t-small ash">
+                <Translated>Position size</Translated>
+              </dt>
+              <dd className="t-data">{localizedBite(level, t, f)}</dd>
             </div>
           </dl>
         </div>

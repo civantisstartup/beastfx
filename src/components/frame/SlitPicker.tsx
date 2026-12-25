@@ -1,3 +1,5 @@
+import { useCopy } from "@/lib/localized";
+import { Translated } from "@/components/frame/Translated";
 import { panOf, playAlways } from "@/lib/score";
 
 import { Slit } from "./Slit";
@@ -20,9 +22,17 @@ type Props = {
 
 /** The Slit picker: a row of closed eyes over real radio buttons. Mouse, touch and arrow keys. */
 export function SlitPicker({ name, legend, groups, value, onChange, captions, worlds }: Props) {
+  const { t } = useCopy();
+  const hint = (v: string) =>
+    (() => {
+      const [family, ...rest] = v.split(", ");
+      return [t(family), rest.length ? t(rest.join(", ")) : null].filter(Boolean).join(", ");
+    })();
   return (
     <fieldset className="slits">
-      <legend className="sr-only-text">{legend}</legend>
+      <legend className="sr-only-text">
+        <Translated>{legend}</Translated>
+      </legend>
       {groups.map((group, g) => (
         <div key={group[0].value} className="slit-group" data-world={worlds?.[g]}>
           <div className="slit-row">
@@ -39,14 +49,22 @@ export function SlitPicker({ name, legend, groups, value, onChange, captions, wo
                     playAlways((s) => s.lid(true, 0.35, pan));
                     onChange(item.value);
                   }}
-                  aria-label={[item.label, item.hint].filter(Boolean).join(", ")}
+                  aria-label={[item.label, item.hint ? hint(item.hint) : undefined]
+                    .filter(Boolean)
+                    .join(", ")}
                 />
                 <Slit />
-                {item.label ? <span className="slit-label">{item.label}</span> : null}
+                <Translated>
+                  {item.label ? <span className="slit-label">{t(item.label)}</span> : null}
+                </Translated>
               </label>
             ))}
           </div>
-          {captions ? <span className="t-small slit-caption">{captions[g]}</span> : null}
+          {captions ? (
+            <span className="t-small slit-caption">
+              <Translated>{captions[g]}</Translated>
+            </span>
+          ) : null}
         </div>
       ))}
     </fieldset>

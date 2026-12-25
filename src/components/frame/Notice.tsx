@@ -1,3 +1,4 @@
+import { Translated } from "@/components/frame/Translated";
 import { useEffect, useState } from "react";
 
 import { notice } from "@/content/facts";
@@ -7,5 +8,9 @@ import { noticeShown } from "@/lib/accounts";
 export function Notice() {
   const [shown, setShown] = useState(false);
   useEffect(() => setShown(noticeShown(Date.now())), []);
-  return shown ? <p className="t-small notice">{notice.text}</p> : null;
+  return shown ? (
+    <p className="t-small notice">
+      <Translated>{notice.text}</Translated>
+    </p>
+  ) : null;
 }

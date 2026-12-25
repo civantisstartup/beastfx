@@ -1,3 +1,4 @@
+import { Translated } from "@/components/frame/Translated";
 import { type ErrorComponentProps, Link, useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 
@@ -14,7 +15,9 @@ export function PageError({ error, reset }: ErrorComponentProps) {
   return (
     <main className="lost" data-world="gold">
       <div className="lost-copy gutter">
-        <h1 className="t-title">This page didn’t load.</h1>
+        <h1 className="t-title">
+          <Translated>This page didn’t load.</Translated>
+        </h1>
         <div className="offer-actions">
           <button
             type="button"
@@ -24,10 +27,10 @@ export function PageError({ error, reset }: ErrorComponentProps) {
               reset();
             }}
           >
-            Try again
+            <Translated>Try again</Translated>
           </button>
           <Link to="/" className="pill pill-line">
-            Back to the light
+            <Translated>Back to the light</Translated>
           </Link>
         </div>
       </div>

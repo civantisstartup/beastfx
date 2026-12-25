@@ -1,3 +1,4 @@
+import { headText } from "@/lib/headText";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { NotFound } from "@/components/frame/NotFound";
@@ -12,12 +13,10 @@ const description =
   "The Invincible trades gold on the thirty-minute chart. One position, one stop, one target. Then it waits for the next setup. Demo on MQL5.";
 
 export const Route = createFileRoute("/the-invincible")({
-  head: () => ({
+  head: ({ matches }) => ({
+    ...headText(matches, title, description),
     meta: [
-      { title },
-      { name: "description", content: description },
-      { property: "og:title", content: title },
-      { property: "og:description", content: description },
+      ...headText(matches, title, description).meta,
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       ...shareMeta(),

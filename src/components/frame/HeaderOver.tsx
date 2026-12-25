@@ -1,3 +1,5 @@
+import { Translated } from "@/components/frame/Translated";
+import { LanguageButton } from "@/lib/beast/languages";
 import { Link } from "@tanstack/react-router";
 
 import { Logo } from "./Logo";
@@ -11,9 +13,10 @@ export function HeaderOver({ className = "" }: { className?: string }) {
       <Logo />
       <div className="header-over-end">
         <MenuButton from="over" />
+        <LanguageButton className="header-slim-link" />
         <SoundSwitch />
         <Link to="/live" className="pill pill-line">
-          Live accounts
+          <Translated>Live accounts</Translated>
         </Link>
       </div>
     </header>

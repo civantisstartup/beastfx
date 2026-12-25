@@ -1,3 +1,4 @@
+import { Translated } from "@/components/frame/Translated";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
 
@@ -37,9 +38,11 @@ export function NotFound() {
       <Eye state={eye} palette="gold" mode={calm ? "still" : "live"} className="lost-eye" />
       <HeaderOver />
       <div className="lost-copy gutter">
-        <h1 className="t-title">Nothing here. It checked.</h1>
+        <h1 className="t-title">
+          <Translated>Nothing here. It checked.</Translated>
+        </h1>
         <Link to="/" className="pill pill-gold">
-          Back to the light
+          <Translated>Back to the light</Translated>
         </Link>
       </div>
     </main>

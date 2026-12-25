@@ -1,3 +1,5 @@
+import { useCopy } from "@/lib/localized";
+import { Translated } from "@/components/frame/Translated";
 import { useRef } from "react";
 
 import { EASE_LID, gsap, useGSAP } from "@/lib/gsap";
@@ -11,6 +13,7 @@ import { play } from "@/lib/score";
 
 /** Chapter 4: Drawdown Guard. A protection the owner sets, so it has its own scene. */
 export function GoldGuard() {
+  const { t, lang } = useCopy();
   const calm = useMotionOff();
   const phone = usePhone();
   const root = useRef<HTMLElement>(null);
@@ -105,30 +108,46 @@ export function GoldGuard() {
         clear();
       };
     },
-    { scope: root, dependencies: [calm, phone], revertOnUpdate: true },
+    { scope: root, dependencies: [calm, phone, lang], revertOnUpdate: true },
   );
 
   return (
-    <section ref={root} className={`guard ${calm ? "is-calm" : ""}`} aria-label="Drawdown Guard">
+    <section
+      ref={root}
+      className={`guard ${calm ? "is-calm" : ""}`}
+      aria-label={t("Drawdown Guard")}
+    >
       <div className="guard-stage gutter">
         <canvas className="guard-candles" aria-hidden="true" />
         <div className="guard-limit" style={{ top: `${GUARD_LIMIT * 100}%` }}>
-          <span className="t-small ash">Your limit</span>
-          <span className="note">Illustration.</span>
+          <span className="t-small ash">
+            <Translated>Your limit</Translated>
+          </span>
+          <span className="note">
+            <Translated>Illustration.</Translated>
+          </span>
         </div>
-        <h3 className="t-title guard-title">Hit your limit, and it closes its eyes.</h3>
+        <h3 className="t-title guard-title">
+          <Translated>Hit your limit, and it closes its eyes.</Translated>
+        </h3>
       </div>
       <div className="guard-rest" />
       <div className="guard-after gutter">
-        <p className="t-title">That’s enough for today.</p>
+        <p className="t-title">
+          <Translated>That’s enough for today.</Translated>
+        </p>
         <p className="t-lead">
-          Set a limit for the day, one for the whole account, or both. When it is reached, no new
-          trade opens. Trades already open keep their stops.
+          <Translated>
+            Set a limit for the day, one for the whole account, or both. When it is reached, no new
+            trade opens. Trades already open keep their stops.
+          </Translated>
         </p>
         <p className="t-body ash">
-          The daily limit lifts the next day. The account limit remembers your highest point, even
-          after a restart, and can also close its open trades if you ask it to. Both are off until
-          you set them.
+          <Translated>
+            The daily limit lifts the next day. The account limit remembers your highest point, even
+            after a restart, and can also close its open trades if you ask it to. Both are off until
+            you set them.
+          </Translated>
         </p>
       </div>
     </section>

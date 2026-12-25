@@ -1,3 +1,6 @@
+import { useCopy } from "@/lib/localized";
+import { Translated } from "@/components/frame/Translated";
+import { LanguageButton } from "@/lib/beast/languages";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
@@ -20,6 +23,7 @@ function robotOnScreen(): RobotSlug {
 
 /** The slim bar: after the hero, it slides in when scrolling up and hides when scrolling down. */
 export function HeaderSlim() {
+  const { t } = useCopy();
   const [shown, setShown] = useState(false);
   const [slug, setSlug] = useState<RobotSlug>("my-ai-gold");
   const menu = useMenu();
@@ -52,10 +56,11 @@ export function HeaderSlim() {
   return (
     <header className={`header-slim ${up ? "is-up" : ""}`} inert={!up}>
       <Logo />
-      <nav className="header-slim-nav" aria-label="Main">
+      <nav className="header-slim-nav" aria-label={t("Main")}>
         <MenuButton from="slim" />
+        <LanguageButton className="header-slim-link" />
         <Link to="/live" className="header-slim-link header-slim-live">
-          Live accounts
+          <Translated>Live accounts</Translated>
         </Link>
         <SoundSwitch />
         <a
@@ -65,7 +70,7 @@ export function HeaderSlim() {
           rel="noopener noreferrer"
           data-demo={slug}
         >
-          Try the free demo
+          <Translated>Try the free demo</Translated>
         </a>
       </nav>
     </header>

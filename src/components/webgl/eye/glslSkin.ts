@@ -25,12 +25,22 @@ vec3 skin(vec2 e, float dOut, vec3 L, vec2 ic, float openF, float px){
   float tier = smoothstep(.092, .076, dOut);
   vec4 s = tapSkin(suv, lod);
   if (tier > 0.) s = mix(s, tapSkin(suv * 2. + vec2(.37, .11), lod + 1.), tier);
+  vec2 sn = s.r * et + s.g * er;
+  float mid = smoothstep(.80, .46, rho);
+  if (mid > 0.){
+    vec2 fuv = q * 2.6 + vec2(.21, .37) + (vec2(vnoise(q * 3. + 11.), vnoise(q * 3. + 47.)) - .5) * .22;
+    float fl = log2(1024. * 2.6 * px);
+    vec4 fs = tapSkin(fuv, fl);
+    if (tier > 0.) fs = mix(fs, tapSkin(fuv * 2. + vec2(.37, .11), fl + 1.), tier);
+    float w = smoothstep(-.10, .10, (fs.b - s.b) * .5 + mid * 2. - 1.);
+    s = mix(s, fs, w); sn = mix(sn, fs.rg * vec2(1., 1.2), w);
+  }
   float cz = (dOut - .084) / .013;
   float crease = exp(-cz * cz);
   /* the rim of the lid: a smooth wet lip that rolls down onto the ball */
   float lip = smoothstep(.015, .003, dOut);
   float roll = smoothstep(.013, .0, dOut);
-  vec2 nx = (s.r * et + s.g * er) * 1.15 * (1. - lip);
+  vec2 nx = sn * 1.15 * (1. - lip);
   nx += er * (-2.2 * cz * crease) * .55;
   nx -= er * roll * .85;
   vec3 n = normalize(vec3(-g * 1.15 + nx, 1.));

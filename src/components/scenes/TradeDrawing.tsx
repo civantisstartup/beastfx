@@ -1,3 +1,5 @@
+import { useCopy } from "@/lib/localized";
+import { Translated } from "@/components/frame/Translated";
 import type { CSSProperties } from "react";
 
 import type { Strategy } from "@/content/facts";
@@ -22,19 +24,35 @@ const steps = (values: (number | null)[]) => {
 
 /** One trade drawn to scale: entry, target zone lit, stop zone unlit, the price climbing in steps. */
 export function TradeDrawing({ strategy }: { strategy: Strategy }) {
+  const { t, f } = useCopy();
   const trade = tradeOf(strategy);
   const trail = steps(trade.trail);
-  const style = { "--entry": `${ENTRY}%`, "--target": `${trade.target * UNIT}%`, "--stop": `${trade.stop * UNIT}%` } as CSSProperties;
+  const style = {
+    "--entry": `${ENTRY}%`,
+    "--target": `${trade.target * UNIT}%`,
+    "--stop": `${trade.stop * UNIT}%`,
+  } as CSSProperties;
   return (
-    <div className={`trade ${trade.fixed ? "" : "is-breathing"}`} style={style} data-target={trade.fixed ? trade.target : "breathing"} aria-hidden="true">
+    <div
+      className={`trade ${trade.fixed ? "" : "is-breathing"}`}
+      style={style}
+      data-target={trade.fixed ? trade.target : "breathing"}
+      aria-hidden="true"
+    >
       <div className="trade-zone trade-target">
-        <span className="t-small">{trade.fixed ? `Target $${trade.target}` : "Target"}</span>
+        <span className="t-small">
+          {trade.fixed ? t("Target {amount}", { amount: f.money(trade.target) }) : t("Target")}
+        </span>
       </div>
       <div className="trade-zone trade-stop">
-        <span className="t-small">{trade.fixed ? `Stop $${trade.stop}` : "Stop"}</span>
+        <span className="t-small">
+          {trade.fixed ? t("Stop {amount}", { amount: f.money(trade.stop) }) : t("Stop")}
+        </span>
       </div>
       <div className="trade-entry">
-        <span className="t-small">Entry</span>
+        <span className="t-small">
+          <Translated>Entry</Translated>
+        </span>
       </div>
       <svg className="trade-lines" viewBox="0 0 100 100" preserveAspectRatio="none">
         {trail ? <path key={`t${strategy.n}`} className="trade-trail" d={trail} /> : null}

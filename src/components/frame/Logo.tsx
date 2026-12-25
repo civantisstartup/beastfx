@@ -1,9 +1,17 @@
+import { useCopy } from "@/lib/localized";
+import { Translated } from "@/components/frame/Translated";
 import { Link } from "@tanstack/react-router";
 
 /** An eye whose pupil is a candlestick: a lens with a candle cut out of it. */
 export function LogoMark({ size = 30 }: { size?: number }) {
   return (
-    <svg width={size} height={(size * 20) / 32} viewBox="0 0 32 20" aria-hidden="true" focusable="false">
+    <svg
+      width={size}
+      height={(size * 20) / 32}
+      viewBox="0 0 32 20"
+      aria-hidden="true"
+      focusable="false"
+    >
       <path
         fill="currentColor"
         fillRule="evenodd"
@@ -14,10 +22,13 @@ export function LogoMark({ size = 30 }: { size?: number }) {
 }
 
 export function Logo() {
+  const { t } = useCopy();
   return (
-    <Link to="/" className="logo" aria-label="Beast FX, home">
+    <Link to="/" className="logo" aria-label={t("Beast FX, home")}>
       <LogoMark />
-      <span>Beast FX</span>
+      <span>
+        <Translated>Beast FX</Translated>
+      </span>
     </Link>
   );
 }

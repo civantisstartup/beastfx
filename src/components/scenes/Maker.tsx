@@ -1,3 +1,5 @@
+import { useCopy } from "@/lib/localized";
+import { Translated } from "@/components/frame/Translated";
 import { type CSSProperties, useRef } from "react";
 
 import { Quote } from "@/components/frame/Quote";
@@ -37,6 +39,7 @@ const PAPERS = [
 
 /** Chapter 8: the maker, and his timeline as one price line drawn by the scroll. */
 export function Maker() {
+  const { t, lang } = useCopy();
   const calm = useMotionOff();
   const root = useRef<HTMLElement>(null);
 
@@ -81,18 +84,20 @@ export function Maker() {
         clear();
       };
     },
-    { scope: root, dependencies: [calm], revertOnUpdate: true },
+    { scope: root, dependencies: [calm, lang], revertOnUpdate: true },
   );
 
   return (
     <section ref={root} id="maker" className="maker" aria-labelledby="maker-title">
       <div className="maker-head gutter">
         <h2 id="maker-title" className="t-title">
-          The man who feeds them.
+          <Translated>The man who feeds them.</Translated>
         </h2>
         <p className="t-lead ash">
-          Vitalii Kosov builds every beast himself, runs them with his own money, and answers his
-          own messages.
+          <Translated>
+            Vitalii Kosov builds every beast himself, runs them with his own money, and answers his
+            own messages.
+          </Translated>
         </p>
       </div>
       <ol className="tl gutter">
@@ -121,9 +126,15 @@ export function Maker() {
             style={{ "--b": i / (timeline.length - 1) } as CSSProperties}
           >
             <span className="tl-node" aria-hidden="true" />
-            <p className="t-small ash">{event.date}</p>
-            <h3 className="t-subtitle">{event.title}</h3>
-            <p className="t-body">{event.text}</p>
+            <p className="t-small ash">
+              <Translated>{event.date}</Translated>
+            </p>
+            <h3 className="t-subtitle">
+              <Translated>{event.title}</Translated>
+            </h3>
+            <p className="t-body">
+              <Translated>{event.text}</Translated>
+            </p>
           </li>
         ))}
       </ol>
@@ -132,16 +143,20 @@ export function Maker() {
         date="18 December 2026"
       />
       <div className="maker-ask gutter">
-        <h3 className="t-subtitle">Why not just ask ChatGPT to trade?</h3>
+        <h3 className="t-subtitle">
+          <Translated>Why not just ask ChatGPT to trade?</Translated>
+        </h3>
         <p className="t-body">
-          He tried, in 2023. General chatbots were not built for this, and researchers keep testing
-          it.
+          <Translated>
+            He tried, in 2023. General chatbots were not built for this, and researchers keep
+            testing it.
+          </Translated>
         </p>
         <ul>
           {PAPERS.map(([title, url]) => (
             <li key={url}>
               <a className="link" href={url} target="_blank" rel="noopener noreferrer">
-                {title}
+                <Translated>{title}</Translated>
               </a>
             </li>
           ))}

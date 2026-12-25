@@ -1,3 +1,5 @@
+import { useCopy } from "@/lib/localized";
+import { Translated } from "@/components/frame/Translated";
 import { useRef } from "react";
 
 import { OfferBlock } from "@/components/frame/OfferBlock";
@@ -9,23 +11,26 @@ import { lidReveal } from "@/lib/reveal";
 
 /** Chapter 4, the title card. */
 export function GoldTitle() {
+  const { t, lang } = useCopy();
   const calm = useMotionOff();
   const root = useRef<HTMLElement>(null);
   useGSAP(
     () => {
       return !calm && root.current ? lidReveal(root.current) : undefined;
     },
-    { scope: root, dependencies: [calm], revertOnUpdate: true },
+    { scope: root, dependencies: [calm, lang], revertOnUpdate: true },
   );
   return (
-    <section ref={root} className="card gutter" aria-label="My AI Gold">
+    <section ref={root} className="card gutter" aria-label={t("My AI Gold")}>
       <GoldName slug="my-ai-gold" still={calm} />
       <div className="card-copy">
         <p className="t-subtitle" data-lid="108">
-          Ten strategies. Two decisions.
+          <Translated>Ten strategies. Two decisions.</Translated>
         </p>
         <p className="t-lead card-lead">
-          Pick how it hunts. Pick how hard it bites. It does the rest, on the one-hour gold chart.
+          <Translated>
+            Pick how it hunts. Pick how hard it bites. It does the rest, on the one-hour gold chart.
+          </Translated>
         </p>
         <OfferBlock slug="my-ai-gold" second="how" />
         <RiskLine />

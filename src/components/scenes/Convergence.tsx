@@ -1,3 +1,5 @@
+import { useCopy } from "@/lib/localized";
+import { Translated } from "@/components/frame/Translated";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 import { createCandles } from "@/lib/beast/candles";
@@ -41,6 +43,7 @@ const nameAt = (i: number) =>
 
 /** Chapter 6: eleven markets become one line, and that line opens one chart. */
 export function Convergence() {
+  const { t, lang } = useCopy();
   const calm = useMotionOff();
   const phone = usePhone();
   const root = useRef<HTMLElement>(null);
@@ -132,7 +135,7 @@ export function Convergence() {
         clear();
       };
     },
-    { scope: root, dependencies: [calm, phone], revertOnUpdate: true },
+    { scope: root, dependencies: [calm, phone, lang], revertOnUpdate: true },
   );
 
   useEffect(() => rivers.current?.focus(hot ?? -1), [hot, calm, phone]);
@@ -141,9 +144,11 @@ export function Convergence() {
     <section
       ref={root}
       className={`conv ${calm ? "is-calm" : ""}`}
-      aria-label="Eleven markets, one chart"
+      aria-label={t("Eleven markets, one chart")}
     >
-      <h3 className="sr-only-text">Convergence.</h3>
+      <h3 className="sr-only-text">
+        <Translated>Convergence.</Translated>
+      </h3>
       <div className="conv-stage" style={PLACE}>
         <canvas className="conv-rivers" aria-hidden="true" />
         <ul className="conv-names">
@@ -165,13 +170,15 @@ export function Convergence() {
                   touched.current = null;
                 }}
               >
-                {m}
+                <Translated>{m}</Translated>
               </button>
             </li>
           ))}
         </ul>
         <div className="conv-frame" aria-hidden="true">
-          <span className="t-small conv-label">EURUSD, H1</span>
+          <span className="t-small conv-label">
+            <Translated>EURUSD, H1</Translated>
+          </span>
           <canvas className="conv-candles" />
         </div>
         <div className="conv-veil" aria-hidden="true" />
@@ -179,7 +186,7 @@ export function Convergence() {
       <ol className="caps gutter">
         {CAPTIONS.map((text) => (
           <li key={text} className="t-subtitle cap">
-            {text}
+            <Translated>{text}</Translated>
           </li>
         ))}
       </ol>

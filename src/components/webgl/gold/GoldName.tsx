@@ -18,6 +18,13 @@ export function GoldName({ slug, still, as: Tag = "h2" }: Props) {
   const cast = CAST[slug];
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const [entered, setEntered] = useState(false);
+  useEffect(() => {
+    const go = () => setEntered(true);
+    if (document.documentElement.dataset.gate !== "on") go();
+    else window.addEventListener("beast:enter", go, { once: true });
+    return () => window.removeEventListener("beast:enter", go);
+  }, []);
   const [near, setNear] = useState(false);
   const [phone, setPhone] = useState<boolean | null>(null);
   const [failed, setFailed] = useState(false);
@@ -43,7 +50,7 @@ export function GoldName({ slug, still, as: Tag = "h2" }: Props) {
 
   useEffect(() => {
     const el = canvas.current;
-    if (!el || !near || phone === null) return;
+    if (!el || !near || phone === null || !entered) return;
     let dead = false;
     let gold: { setVisible: (v: boolean) => void; destroy: () => void } | null = null;
     const io = new IntersectionObserver((entries) =>
@@ -69,7 +76,7 @@ export function GoldName({ slug, still, as: Tag = "h2" }: Props) {
       io.disconnect();
       gold?.destroy();
     };
-  }, [near, phone, cast, robot.metal, still]);
+  }, [near, phone, cast, robot.metal, still, entered]);
 
   // the light slides over the letters: the gold rings, louder when the mouse or the thumb is fast
   useEffect(() => {
@@ -88,7 +95,8 @@ export function GoldName({ slug, still, as: Tag = "h2" }: Props) {
       const ms = at - last.at;
       const speed = Math.hypot(x - last.x, y - last.y) / Math.max(ms, 1);
       last = { x, y, at };
-      if (x < r.left || x > r.right || y < r.top || y > r.bottom || ms > 200 || speed < 0.05) return;
+      if (x < r.left || x > r.right || y < r.top || y > r.bottom || ms > 200 || speed < 0.05)
+        return;
       play((s) => s.glint((x / Math.max(window.innerWidth, 1)) * 2 - 1, Math.min(speed / 2, 1)));
     };
     const mouse = (e: PointerEvent) => e.pointerType !== "touch" && over(e.clientX, e.clientY);

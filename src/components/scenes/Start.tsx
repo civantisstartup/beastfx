@@ -1,3 +1,5 @@
+import { useCopy } from "@/lib/localized";
+import { Translated } from "@/components/frame/Translated";
 import { type CSSProperties, useRef } from "react";
 
 import { Notice } from "@/components/frame/Notice";
@@ -30,6 +32,7 @@ const STEPS = [
 
 /** Chapter 9: four steps on one line that lights up with the scroll, one lens per step. */
 export function Start() {
+  const { t, lang } = useCopy();
   const calm = useMotionOff();
   const root = useRef<HTMLElement>(null);
 
@@ -75,13 +78,13 @@ export function Start() {
         clear();
       };
     },
-    { scope: root, dependencies: [calm], revertOnUpdate: true },
+    { scope: root, dependencies: [calm, lang], revertOnUpdate: true },
   );
 
   return (
     <section ref={root} id="start" className="start gutter" aria-labelledby="start-title">
       <h2 id="start-title" className="t-title">
-        Test it before you trust it.
+        <Translated>Test it before you trust it.</Translated>
       </h2>
       <Notice />
       <ol className="steps" style={{ "--f": 1 } as CSSProperties}>
@@ -89,8 +92,12 @@ export function Start() {
         {STEPS.map((step) => (
           <li key={step.title} className="step is-on">
             <Slit />
-            <h3 className="t-subtitle">{step.title}</h3>
-            <p className="t-body">{step.text}</p>
+            <h3 className="t-subtitle">
+              <Translated>{step.title}</Translated>
+            </h3>
+            <p className="t-body">
+              <Translated>{step.text}</Translated>
+            </p>
           </li>
         ))}
       </ol>

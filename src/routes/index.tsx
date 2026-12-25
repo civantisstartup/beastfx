@@ -1,3 +1,4 @@
+import { headText } from "@/lib/headText";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { NotFound } from "@/components/frame/NotFound";
@@ -20,12 +21,10 @@ const description =
   "Beast FX builds three trading robots for MetaTrader: My AI Gold, The Invincible and Unstoppable Portfolio. Try the free demo on MQL5.";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
+  head: ({ matches }) => ({
+    ...headText(matches, title, description),
     meta: [
-      { title },
-      { name: "description", content: description },
-      { property: "og:title", content: title },
-      { property: "og:description", content: description },
+      ...headText(matches, title, description).meta,
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       ...shareMeta(),

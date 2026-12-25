@@ -1,3 +1,6 @@
+import { useCopy, signedNumber } from "@/lib/localized";
+import { winningMonthsOf } from "@/content/facts";
+import { Translated } from "@/components/frame/Translated";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 import { type Account, monthsOf } from "@/content/facts";
@@ -8,7 +11,24 @@ import { play } from "@/lib/score";
  * The month bars. A gain is a lit bar in the world colour. A loss is an unlit bar hanging under the line:
  * no hover, no comment. An account with no trade yet is a single closed line of light. "tally" adds how many months were won.
  */
-export function MonthBars({ account, calm, tally = false }: { account: Account; calm: boolean; tally?: boolean }) {
+export function MonthBars({
+  account,
+  calm,
+  tally = false,
+}: {
+  account: Account;
+  calm: boolean;
+  tally?: boolean;
+}) {
+  const { t, f } = useCopy();
+  const month = (i: number) => f.monthShort(((+account.first.slice(5) - 1 + i) % 12) + 1);
+  const tallyText = () =>
+    t(
+      winningMonthsOf(account) === 1
+        ? "{won} winning month out of {months}."
+        : "{won} winning months out of {months}.",
+      { won: f.number(winningMonthsOf(account)), months: f.number(account.months.length) },
+    );
   const root = useRef<HTMLDivElement>(null);
   const [seen, setSeen] = useState(false);
   const months = monthsOf(account);
@@ -18,7 +38,10 @@ export function MonthBars({ account, calm, tally = false }: { account: Account; 
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    const io = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && setSeen(true), { threshold: 0.3 });
+    const io = new IntersectionObserver(
+      (entries) => entries.some((e) => e.isIntersecting) && setSeen(true),
+      { threshold: 0.3 },
+    );
     io.observe(el);
     return () => io.disconnect();
   }, []);
@@ -52,25 +75,42 @@ export function MonthBars({ account, calm, tally = false }: { account: Account; 
   return (
     <div ref={root} className={`bars ${seen ? "is-in" : ""} ${calm ? "is-calm" : ""}`}>
       <p className="sr-only-text">
-        Monthly growth in percent: {months.map(({ m }, i) => `${m} ${signed(account.months[i])}`).join(", ")}.
+        {t("Monthly growth in percent: {list}.", {
+          list: months
+            .map((_, i) => `${month(i)} ${signedNumber(account.months[i], f)}`)
+            .join(", "),
+        })}
       </p>
-      <ol className="bars-plot" style={{ "--zero": `${scale.zero * 100}%` } as CSSProperties} aria-hidden="true">
+      <ol
+        className="bars-plot"
+        style={{ "--zero": `${scale.zero * 100}%` } as CSSProperties}
+        aria-hidden="true"
+      >
         {scale.bars.map((bar, i) => {
           const delay = delays[i];
           return (
-            <li key={months[i].m + i} className={bar.up ? "bar is-lit" : "bar"} style={{ "--size": `${bar.size * 100}%`, "--delay": `${delay}ms` } as CSSProperties}>
+            <li
+              key={months[i].m + i}
+              className={bar.up ? "bar is-lit" : "bar"}
+              style={{ "--size": `${bar.size * 100}%`, "--delay": `${delay}ms` } as CSSProperties}
+            >
               <span className="bar-box" />
-              <span className="bar-value">{signed(bar.value)}</span>
+              <span className="bar-value">{signedNumber(bar.value, f)}</span>
             </li>
           );
         })}
       </ol>
       <ol className="bars-months t-small ash" aria-hidden="true">
-        {months.map(({ m }, i) => (
-          <li key={m + i}>{m}</li>
-        ))}
+        <Translated>
+          {months.map(({ m }, i) => (
+            <li key={m + i}>{month(i)}</li>
+          ))}
+        </Translated>
       </ol>
-      <p className="t-small ash">Month by month, in %.{tally ? ` ${winningMonths(account)}` : ""}</p>
+      <p className="t-small ash">
+        <Translated>Month by month, in %.</Translated>
+        {tally ? ` ${tallyText()}` : ""}
+      </p>
     </div>
   );
 }

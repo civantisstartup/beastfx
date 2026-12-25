@@ -1,3 +1,4 @@
+import { useCopy } from "@/lib/localized";
 import { useRef, useState } from "react";
 
 import { beastOnScreen } from "@/lib/beasts";
@@ -32,6 +33,7 @@ const BEASTS: Beast[] = [
 
 /** Chapter 3: three closed eyes. Hover or focus opens one; on a phone each has its own screen and opens when it reaches the middle. */
 export function ThreeBeasts() {
+  const { t, lang } = useCopy();
   const calm = useMotionOff();
   const root = useRef<HTMLElement>(null);
   const [active, setActive] = useState<number | null>(null);
@@ -67,7 +69,7 @@ export function ThreeBeasts() {
       window.addEventListener("scroll", read, { passive: true });
       return () => window.removeEventListener("scroll", read);
     },
-    { scope: root, dependencies: [calm], revertOnUpdate: true },
+    { scope: root, dependencies: [calm, lang], revertOnUpdate: true },
   );
 
   return (
@@ -75,7 +77,7 @@ export function ThreeBeasts() {
       ref={root}
       id="beasts"
       className={`beasts ${calm ? "is-calm" : ""}`}
-      aria-label="The three beasts"
+      aria-label={t("The three beasts")}
     >
       {BEASTS.map((beast, i) => (
         <BeastPanel

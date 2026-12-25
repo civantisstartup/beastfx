@@ -1,14 +1,17 @@
+import { useCopy } from "@/lib/localized";
+import { Translated } from "@/components/frame/Translated";
 import { switchSound, useSoundOn } from "@/lib/score";
 
 /** The sound button: a line, flat when off, a wave when on. "bare" leaves the word out. Off until asked for. */
 export function SoundSwitch({ bare = false }: { bare?: boolean }) {
+  const { t, f, lang } = useCopy();
   const on = useSoundOn();
   return (
     <button
       type="button"
       role="switch"
       aria-checked={on}
-      aria-label={`Sound: ${on ? "on" : "off"}`}
+      aria-label={t(on ? "Sound: on" : "Sound: off")}
       className="sound"
       data-sound
       onClick={() => switchSound()}
@@ -18,7 +21,8 @@ export function SoundSwitch({ bare = false }: { bare?: boolean }) {
       </svg>
       {bare ? null : (
         <span>
-          Sound<span className="sound-state">: {on ? "on" : "off"}</span>
+          <span className="sound-short">{t("Sound")}</span>
+          <span className="sound-state">{t(on ? "Sound: on" : "Sound: off")}</span>
         </span>
       )}
     </button>

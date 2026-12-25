@@ -1,4 +1,7 @@
-import { useMemo, useRef, useState } from "react";
+import { useCopy } from "@/lib/localized";
+import { enterIntro } from "@/lib/enter";
+import { Translated } from "@/components/frame/Translated";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { HeaderOver } from "@/components/frame/HeaderOver";
 import { createEyeHandle, Eye } from "@/components/webgl/eye/Eye";
@@ -27,6 +30,7 @@ const REST = { open: 0.8, pupil: 0.12 };
 
 /** Chapters 1 and 2: the eye opens, then the scroll falls through its pupil. */
 export function HeroFall() {
+  const { t, lang } = useCopy();
   const calm = useMotionOff();
   const phone = usePhone();
   const root = useRef<HTMLElement>(null);
@@ -34,6 +38,12 @@ export function HeroFall() {
   const eye = useMemo(() => createEyeState({ open: 0, pupil: 0.6, cy: 0.14 }), []);
   const handle = useMemo(createEyeHandle, []);
   const city = useRef<HTMLCanvasElement>(null);
+  const descent = useRef<ReturnType<typeof createDescent>>(null);
+  const lines = useRef(FALL_LINES.map((l) => t(l.text)));
+  lines.current = FALL_LINES.map((l) => t(l.text));
+  useEffect(() => {
+    void descent.current?.setLines(lines.current);
+  }, [lang]);
   const [intro, setIntro] = useState<"pending" | "done">("pending");
   /** No WebGL2 for the scene: the five sentences are the static list of the calm version. */
   const [flat, setFlat] = useState(false);
@@ -83,6 +93,7 @@ export function HeroFall() {
         )
         .to(rest, { autoAlpha: 1, duration: 0.7, stagger: 0.07, ease: EASE_OUT }, 1.5);
 
+      const release = enterIntro(opening, true);
       // The world inside the eye: one shot on its own canvas, under the eye. Made in idle time, or at the first scroll.
       let d: ReturnType<typeof createDescent> = null;
       let made = false;
@@ -110,7 +121,7 @@ export function HeroFall() {
         try {
           if (canvas && style)
             d = createDescent(canvas, {
-              lines: FALL_LINES.map((l) => l.text),
+              lines: lines.current,
               style,
               on,
               tilt: () => touch.tilt,
@@ -118,6 +129,7 @@ export function HeroFall() {
         } catch (err) {
           console.warn(err);
         }
+        descent.current = d;
         if (!d) setFlat(true);
       };
       window.addEventListener("scroll", make, { passive: true });
@@ -166,6 +178,10 @@ export function HeroFall() {
       io.observe(el);
       let inside = false;
       const tick = () => {
+        if (document.documentElement.dataset.gate === "on") {
+          handle.show(false);
+          return;
+        }
         const u = tl.time();
         if (!made && u > 0.5) make(); // a page reloaded in the middle of the fall
         const was = inside;
@@ -186,11 +202,13 @@ export function HeroFall() {
       gsap.ticker.add(tick);
 
       return () => {
+        release();
         gsap.ticker.remove(tick);
         io.disconnect();
         window.clearTimeout(idle);
         window.removeEventListener("scroll", make);
         d?.destroy();
+        descent.current = null;
         if (inside)
           play((s) => {
             s.descent(5);
@@ -235,7 +253,7 @@ export function HeroFall() {
             data-dark={"dark" in l ? "" : undefined}
             data-strike={"strike" in l ? "" : undefined}
           >
-            {l.text}
+            <Translated>{l.text}</Translated>
           </p>
         ))}
       </div>

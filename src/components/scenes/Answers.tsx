@@ -1,3 +1,5 @@
+import { useCopy } from "@/lib/localized";
+import { Translated } from "@/components/frame/Translated";
 import { type ReactNode, useRef, useState } from "react";
 
 import { defaultPreset, presets, robots } from "@/content/facts";
@@ -30,26 +32,7 @@ const ANSWERS: { q: string; a: ReactNode; only?: RobotSlug[] }[] = [
   },
   {
     q: "How much money do I need?",
-    a: (
-      <>
-        For My AI Gold, $1,000 or more is recommended, and at least the step of the risk preset you
-        choose: {usd(preset.step)} for {preset.name}.
-        <table className="answer-table">
-          <tbody>
-            {others.flatMap((robot) =>
-              robot.deposit.map(([label, amount]) => (
-                <tr key={robot.slug + label}>
-                  <th scope="row">
-                    {robot.name}, {label.toLowerCase()}
-                  </th>
-                  <td>{amount}</td>
-                </tr>
-              )),
-            )}
-          </tbody>
-        </table>
-      </>
-    ),
+    a: <DepositAnswer />,
   },
   {
     q: "Will it make me money?",
@@ -79,8 +62,33 @@ const ANSWERS: { q: string; a: ReactNode; only?: RobotSlug[] }[] = [
   },
 ];
 
+function DepositAnswer() {
+  const { t, f } = useCopy();
+  return (
+    <>
+      {t(
+        "For My AI Gold, {amount} or more is recommended, and at least the step of the risk preset you choose: {step} for Conservative.",
+        { amount: f.money(1000), step: f.money(preset.step) },
+      )}
+      <table className="answer-table">
+        <tbody>
+          {others.flatMap((robot) =>
+            robot.deposit.map(([label, amount]) => (
+              <tr key={robot.slug + label}>
+                <th scope="row">{t(`{robot}, ${label.toLowerCase()}`, { robot: robot.name })}</th>
+                <td>{t(amount)}</td>
+              </tr>
+            )),
+          )}
+        </tbody>
+      </table>
+    </>
+  );
+}
+
 /** Chapter 10: straight answers. One open at a time, each opens as a lens. */
 export function Answers({ slug }: { slug?: RobotSlug }) {
+  const { t, lang } = useCopy();
   const list = ANSWERS.filter((item) => !slug || !item.only || item.only.includes(slug));
   const calm = useMotionOff();
   const root = useRef<HTMLElement>(null);
@@ -101,13 +109,13 @@ export function Answers({ slug }: { slug?: RobotSlug }) {
         onComplete: () => panel.removeAttribute("style"),
       });
     },
-    { scope: root, dependencies: [open, calm] },
+    { scope: root, dependencies: [open, calm, lang] },
   );
 
   return (
     <section ref={root} id="answers" className="answers gutter" aria-labelledby="answers-title">
       <h2 id="answers-title" className="t-title">
-        Straight answers.
+        <Translated>Straight answers.</Translated>
       </h2>
       <div className="answer-list">
         {list.map((item, i) => (
@@ -121,7 +129,9 @@ export function Answers({ slug }: { slug?: RobotSlug }) {
                 id={`question-${i}`}
                 onClick={() => setOpen(open === i ? null : i)}
               >
-                <span>{item.q}</span>
+                <span>
+                  <Translated>{item.q}</Translated>
+                </span>
                 <svg className="answer-mark" viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M2 12 Q12 4 22 12 Q12 20 2 12 Z" />
                 </svg>
@@ -134,7 +144,7 @@ export function Answers({ slug }: { slug?: RobotSlug }) {
               className="answer-panel t-body"
               hidden={open !== i}
             >
-              {item.a}
+              <Translated>{item.a}</Translated>
             </div>
           </div>
         ))}

@@ -1,3 +1,6 @@
+import { useCopy } from "@/lib/localized";
+import { Translated } from "@/components/frame/Translated";
+import { LanguageButton } from "@/lib/beast/languages";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -28,6 +31,7 @@ const PLACES = [
 
 /** The menu: full screen, opens as a lens from its button. Escape closes it, focus stays inside, the page does not scroll. */
 export function Menu({ state, origin, back, onClose, onClosed }: Props) {
+  const { t } = useCopy();
   const calm = useMotionOff();
   const root = useRef<HTMLDivElement>(null);
   const home = useRouterState({ select: (s) => s.location.pathname === "/" });
@@ -111,7 +115,7 @@ export function Menu({ state, origin, back, onClose, onClosed }: Props) {
       className="menu"
       role="dialog"
       aria-modal="true"
-      aria-label="Menu"
+      aria-label={t("Menu")}
       data-world={palette}
       data-lenis-prevent
     >
@@ -123,7 +127,7 @@ export function Menu({ state, origin, back, onClose, onClosed }: Props) {
           className="block h-full w-full"
         />
       </div>
-      <nav className="menu-list gutter" aria-label="Menu">
+      <nav className="menu-list gutter" aria-label={t("Menu")}>
         {robots.map((robot) => (
           <Link
             key={robot.slug}
@@ -132,7 +136,7 @@ export function Menu({ state, origin, back, onClose, onClosed }: Props) {
             onClick={onClosed}
             {...watch(robot.world)}
           >
-            {robot.name}
+            <Translated>{robot.name}</Translated>
           </Link>
         ))}
         {PLACES.map((place) =>
@@ -144,7 +148,7 @@ export function Menu({ state, origin, back, onClose, onClosed }: Props) {
               onClick={onClosed}
               {...watch(null)}
             >
-              {place.label}
+              <Translated>{place.label}</Translated>
             </Link>
           ) : (
             <Link
@@ -160,13 +164,14 @@ export function Menu({ state, origin, back, onClose, onClosed }: Props) {
               }}
               {...watch(null)}
             >
-              {place.label}
+              <Translated>{place.label}</Translated>
             </Link>
           ),
         )}
       </nav>
+      <LanguageButton full className="menu-language t-small" onClick={onClosed} />
       <button type="button" className="pill pill-line menu-close" onClick={onClose}>
-        Close
+        <Translated>Close</Translated>
       </button>
     </div>
   );

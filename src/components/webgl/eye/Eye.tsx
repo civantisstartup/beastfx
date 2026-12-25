@@ -41,7 +41,14 @@ export function Eye({ state, palette = "gold", mode = "live", className, handle 
     renderer.current = r;
     // pause off screen and in a hidden tab
     let onScreen = true;
-    let wanted = true;
+    let wanted =
+      (!el.classList.contains("herofall-eye") && !el.classList.contains("rhero-eye")) ||
+      document.documentElement.dataset.gate !== "on";
+    const enter = () => {
+      wanted = true;
+      sync();
+    };
+    window.addEventListener("beast:enter", enter);
     const sync = () => r.setVisible(onScreen && wanted && !document.hidden);
     if (handle)
       handle.show = (v) => {
@@ -59,6 +66,7 @@ export function Eye({ state, palette = "gold", mode = "live", className, handle 
       io.disconnect();
       document.removeEventListener("visibilitychange", sync);
       if (handle) handle.show = () => {};
+      window.removeEventListener("beast:enter", enter);
       r.destroy();
       renderer.current = null;
     };

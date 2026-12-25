@@ -1,3 +1,6 @@
+import { localizedEnd } from "@/lib/localized";
+import { useCopy } from "@/lib/localized";
+import { Translated } from "@/components/frame/Translated";
 import { useRef, useState } from "react";
 
 import { SlitPicker } from "@/components/frame/SlitPicker";
@@ -11,11 +14,14 @@ import { TradeDrawing } from "./TradeDrawing";
 
 /** The ten strategies side by side, one group per family: 1, 1, 4, 4. */
 const GROUPS = Object.keys(families).map((family) =>
-  strategies.filter((s) => s.family === family).map((s) => ({ value: s.n, label: s.n, hint: `${families[s.family].name}, ${s.exit}` })),
+  strategies
+    .filter((s) => s.family === family)
+    .map((s) => ({ value: s.n, label: s.n, hint: `${families[s.family].name}, ${s.exit}` })),
 );
 
 /** Chapter 4: pick how it hunts. */
 export function GoldHunt() {
+  const { t, f, lang } = useCopy();
   const calm = useMotionOff();
   const root = useRef<HTMLElement>(null);
   const [picked, setPicked] = useState<string>(defaultStrategy);
@@ -26,32 +32,54 @@ export function GoldHunt() {
     () => {
       return !calm && root.current ? lidReveal(root.current) : undefined;
     },
-    { scope: root, dependencies: [calm], revertOnUpdate: true },
+    { scope: root, dependencies: [calm, lang], revertOnUpdate: true },
   );
 
   return (
-    <section ref={root} className={`hunt gutter ${calm ? "is-calm" : ""}`} aria-label="Strategies">
+    <section
+      ref={root}
+      className={`hunt gutter ${calm ? "is-calm" : ""}`}
+      aria-label={t("Strategies")}
+    >
       <h3 className="t-title hunt-title" data-lid="118">
-        Pick how it hunts.
+        <Translated>Pick how it hunts.</Translated>
       </h3>
       <div className="hunt-pick">
-        <SlitPicker name="strategy" legend="Strategy" groups={GROUPS} value={picked} onChange={setPicked} />
+        <SlitPicker
+          name="strategy"
+          legend="Strategy"
+          groups={GROUPS}
+          value={picked}
+          onChange={setPicked}
+        />
       </div>
       <div className="hunt-info" aria-live="polite">
         <p className="t-subtitle hunt-family">{family.name}</p>
-        <p className="t-body ash">{family.text}</p>
+        <p className="t-body ash">
+          <Translated>{family.text}</Translated>
+        </p>
         <dl className="hunt-rows">
           <div>
-            <dt className="t-small ash">Way out</dt>
-            <dd className="t-lead">{strategy.exit}</dd>
+            <dt className="t-small ash">
+              <Translated>Way out</Translated>
+            </dt>
+            <dd className="t-lead">
+              <Translated>{strategy.exit}</Translated>
+            </dd>
           </div>
           <div>
-            <dt className="t-small ash">Trailing stop</dt>
-            <dd className="t-lead">{strategy.trailing ?? "None"}</dd>
+            <dt className="t-small ash">
+              <Translated>Trailing stop</Translated>
+            </dt>
+            <dd className="t-lead">
+              <Translated>{strategy.trailing ?? "None"}</Translated>
+            </dd>
           </div>
           <div>
-            <dt className="t-small ash">Ends when</dt>
-            <dd className="t-lead">{endsWhen(strategy)}</dd>
+            <dt className="t-small ash">
+              <Translated>Ends when</Translated>
+            </dt>
+            <dd className="t-lead">{localizedEnd(strategy, t, f)}</dd>
           </div>
         </dl>
       </div>

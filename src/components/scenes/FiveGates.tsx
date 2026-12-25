@@ -1,3 +1,5 @@
+import { useCopy } from "@/lib/localized";
+import { Translated } from "@/components/frame/Translated";
 import { type CSSProperties, useRef } from "react";
 
 import { Slit } from "@/components/frame/Slit";
@@ -17,6 +19,7 @@ const place = (at: number) => ({ "--at": `${at * 100}%` }) as CSSProperties;
 
 /** /my-ai-gold: five gates. Twelve sparks leave, eleven die, one becomes a trade with its stop and target. */
 export function FiveGates() {
+  const { t, lang } = useCopy();
   const calm = useMotionOff();
   const root = useRef<HTMLElement>(null);
 
@@ -85,12 +88,18 @@ export function FiveGates() {
       tl.to(s, { p: 1, duration: 96, onUpdate: draw }, 2).set({}, {}, 100);
       return clear;
     },
-    { scope: root, dependencies: [calm], revertOnUpdate: true },
+    { scope: root, dependencies: [calm, lang], revertOnUpdate: true },
   );
 
   return (
-    <section ref={root} className={`gates gutter ${calm ? "is-calm" : ""}`} aria-label="Five gates">
-      <h3 className="t-title gates-title">Most signals die here.</h3>
+    <section
+      ref={root}
+      className={`gates gutter ${calm ? "is-calm" : ""}`}
+      aria-label={t("Five gates")}
+    >
+      <h3 className="t-title gates-title">
+        <Translated>Most signals die here.</Translated>
+      </h3>
       <div className="gates-field">
         <div className="gates-path" aria-hidden="true">
           <span className="gates-rail" />
@@ -98,9 +107,13 @@ export function FiveGates() {
             <span key={k} className="tip gates-spark" />
           ))}
           <div className="gates-candle" style={place(CANDLE_AT)}>
-            <span className="gates-exit gates-target t-small">Target</span>
+            <span className="gates-exit gates-target t-small">
+              <Translated>Target</Translated>
+            </span>
             <span className="gates-body" />
-            <span className="gates-exit gates-stop t-small">Stop</span>
+            <span className="gates-exit gates-stop t-small">
+              <Translated>Stop</Translated>
+            </span>
           </div>
         </div>
         <ol className="gates-list">
@@ -108,14 +121,20 @@ export function FiveGates() {
             <li key={name} className="gate">
               <Slit />
               <p className="t-small">
-                <strong>{name}</strong> {text}
+                <strong>
+                  <Translated>{name}</Translated>
+                </strong>{" "}
+                <Translated>{text}</Translated>
               </p>
             </li>
           ))}
         </ol>
       </div>
       <p className="t-small ash gates-note">
-        The Updated Logic, simplified. The number of sparks is an illustration, not a measured rate.
+        <Translated>
+          The Updated Logic, simplified. The number of sparks is an illustration, not a measured
+          rate.
+        </Translated>
       </p>
     </section>
   );

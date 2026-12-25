@@ -1,3 +1,6 @@
+import { useCopy } from "@/lib/localized";
+import { enterIntro } from "@/lib/enter";
+import { Translated } from "@/components/frame/Translated";
 import { useMemo, useRef } from "react";
 
 import { HeaderOver } from "@/components/frame/HeaderOver";
@@ -16,6 +19,7 @@ const REST = 0.8;
 
 /** A robot page's hero: the eye opens in one second, the light crosses the name once, the lids close as you scroll away. */
 export function RobotHero({ robot, intro }: { robot: Robot; intro: RobotIntro }) {
+  const { t, lang } = useCopy();
   const calm = useMotionOff();
   const phone = usePhone();
   const root = useRef<HTMLElement>(null);
@@ -30,6 +34,7 @@ export function RobotHero({ robot, intro }: { robot: Robot; intro: RobotIntro })
       if (calm || !el) return undefined;
       eye.open = 0;
       const opening = gsap.to(eye, { open: REST, duration: 1, ease: EASE_LID, delay: 0.2 });
+      const release = enterIntro(opening);
       gsap.fromTo(
         eye,
         { open: REST },
@@ -48,10 +53,11 @@ export function RobotHero({ robot, intro }: { robot: Robot; intro: RobotIntro })
         },
       );
       return () => {
+        release();
         eye.open = REST;
       };
     },
-    { scope: root, dependencies: [calm, phone], revertOnUpdate: true },
+    { scope: root, dependencies: [calm, phone, lang], revertOnUpdate: true },
   );
 
   return (
@@ -62,8 +68,12 @@ export function RobotHero({ robot, intro }: { robot: Robot; intro: RobotIntro })
         <GoldName slug={robot.slug} still={calm} as="h1" />
         <div className="rhero-cols">
           <div className="rhero-words">
-            <p className="t-subtitle">{intro.hook}</p>
-            <p className="t-lead ash">{intro.lead}</p>
+            <p className="t-subtitle">
+              <Translated>{intro.hook}</Translated>
+            </p>
+            <p className="t-lead ash">
+              <Translated>{intro.lead}</Translated>
+            </p>
           </div>
           <OfferBlock slug={robot.slug} second="buy" />
         </div>

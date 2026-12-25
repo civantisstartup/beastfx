@@ -1,3 +1,4 @@
+import { headText } from "@/lib/headText";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { ClientField } from "@/components/frame/ClientField";
@@ -5,15 +6,13 @@ import { TextPage } from "@/components/frame/TextPage";
 
 const title = "Privacy: Beast FX";
 const description =
-  "Privacy on the Beast FX website: the two choices it keeps in your browser, and its links to MQL5, which open the MQL5 website and its own rules.";
+  "Privacy on the Beast FX website: the choices it keeps in your browser, and its links to MQL5, which open the MQL5 website and its own rules.";
 
 export const Route = createFileRoute("/privacy")({
-  head: () => ({
+  head: ({ matches }) => ({
+    ...headText(matches, title, description),
     meta: [
-      { title },
-      { name: "description", content: description },
-      { property: "og:title", content: title },
-      { property: "og:description", content: description },
+      ...headText(matches, title, description).meta,
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -34,7 +33,7 @@ const SECTIONS = [
   },
   {
     title: "What this site keeps in your browser",
-    body: "Two choices: motion on or off, when you use the switch in the footer, and sound on or off, when you use the sound button. They stay in your browser.",
+    body: "Your choices: language, sound on or off, motion on or off. They stay in your browser.",
   },
   {
     title: "Links to MQL5",

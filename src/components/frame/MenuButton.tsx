@@ -1,3 +1,4 @@
+import { Translated } from "@/components/frame/Translated";
 import { type MenuFrom, openMenu, useMenu } from "@/lib/menu";
 
 /** "Menu": the same button in both headers. The lens opens from the one that was pressed. */
@@ -12,7 +13,7 @@ export function MenuButton({ from }: { from: MenuFrom }) {
       data-menu={from}
       onClick={(e) => openMenu(e.currentTarget, from)}
     >
-      Menu
+      <Translated>Menu</Translated>
     </button>
   );
 }

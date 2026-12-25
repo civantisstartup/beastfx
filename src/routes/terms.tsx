@@ -1,3 +1,4 @@
+import { headText } from "@/lib/headText";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { ClientField } from "@/components/frame/ClientField";
@@ -8,12 +9,10 @@ const description =
   "Terms of the Beast FX website. Beast FX sells software through MQL5. It does not manage money and does not give investment advice.";
 
 export const Route = createFileRoute("/terms")({
-  head: () => ({
+  head: ({ matches }) => ({
+    ...headText(matches, title, description),
     meta: [
-      { title },
-      { name: "description", content: description },
-      { property: "og:title", content: title },
-      { property: "og:description", content: description },
+      ...headText(matches, title, description).meta,
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -32,9 +31,15 @@ const SECTIONS = [
       </>
     ),
   },
-  { title: "What is sold, and where", body: "Beast FX sells software through MQL5. Nothing is sold on this site: every buy or demo button opens the product page on MQL5." },
+  {
+    title: "What is sold, and where",
+    body: "Beast FX sells software through MQL5. Nothing is sold on this site: every buy or demo button opens the product page on MQL5.",
+  },
   { title: "Terms of use", body: <ClientField label="Terms of use of this site" /> },
-  { title: "Trademarks", body: "MetaTrader and MQL5 are trademarks of MetaQuotes Ltd, which is not affiliated with Beast FX." },
+  {
+    title: "Trademarks",
+    body: "MetaTrader and MQL5 are trademarks of MetaQuotes Ltd, which is not affiliated with Beast FX.",
+  },
 ];
 
 function Page() {

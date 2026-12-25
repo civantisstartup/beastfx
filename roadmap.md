@@ -4,7 +4,7 @@
 - [x] Part 1: "Menu" in both headers, one menu. Checked at 1440 × 900, 390 × 844 and 360 px wide.
 - [x] Part 2: a new world inside the eye (`descent.ts`). Checked at 1440 × 900 and 390 × 844 in a test browser, sound by counting what plays: nobody has listened to it or seen it on a real phone yet.
 - [x] Part 3: the line sings. Checked at 1440 × 900 and 390 × 844: line voices, downward item sounds, silent upward/menu trips, calm version. Headphone listening still needs a person.
-- [ ] Part 4: eleven languages, chosen first. Waits for the client's go.
+- [x] Part 4: eleven languages, chosen first. Gate at 1440 × 900 and 390 × 844; eight pages checked in French/Japanese, German/Russian at 360 px; keyboard, history, direct translated source, new-tab links, fall text, 88 sitemap URLs and client-code dictionary separation verified. No production output or real-device check this pass.
 
 # Second pass (docs/beast-fx-second-pass.md)
 

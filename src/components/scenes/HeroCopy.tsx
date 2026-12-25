@@ -1,3 +1,4 @@
+import { Translated } from "@/components/frame/Translated";
 import { forwardRef, useEffect, useRef, useState } from "react";
 
 import { EASE_LID, gsap } from "@/lib/gsap";
@@ -6,7 +7,10 @@ import { switchSound, useSoundOn } from "@/lib/score";
 import { scrollToId } from "@/lib/scroll";
 
 /** Chapter 1, the words. The headline is the page's only h1. */
-export const HeroCopy = forwardRef<HTMLDivElement, { calm: boolean }>(function HeroCopy({ calm }, ref) {
+export const HeroCopy = forwardRef<HTMLDivElement, { calm: boolean }>(function HeroCopy(
+  { calm },
+  ref,
+) {
   const aside = useRef<HTMLParagraphElement>(null);
   const soundOn = useSoundOn();
   const [left, setLeft] = useState(false);
@@ -32,16 +36,19 @@ export const HeroCopy = forwardRef<HTMLDivElement, { calm: boolean }>(function H
       const p = { t: 0 };
       gsap.to(p, { t: 1, duration: 0.5, ease: EASE_LID, onUpdate: () => setLid(el, p.t) });
     };
-    const arm = () => {
+    const arm = (event?: Event) => {
+      if (document.documentElement.dataset.gate === "on" && event?.type !== "beast:enter") return;
       if (shown) return;
       window.clearTimeout(timer);
       timer = window.setTimeout(show, 9000);
     };
     const events = ["pointermove", "pointerdown", "keydown", "scroll", "wheel"] as const;
     events.forEach((e) => window.addEventListener(e, arm, { passive: true }));
-    arm();
+    if (document.documentElement.dataset.gate !== "on") arm();
+    window.addEventListener("beast:enter", arm, { once: true });
     return () => {
       window.clearTimeout(timer);
+      window.removeEventListener("beast:enter", arm);
       events.forEach((e) => window.removeEventListener(e, arm));
     };
   }, [calm]);
@@ -49,25 +56,25 @@ export const HeroCopy = forwardRef<HTMLDivElement, { calm: boolean }>(function H
   return (
     <div ref={ref} className="hero-copy">
       <h1 className="t-hero" data-hero-title>
-        It doesn’t blink.
+        <Translated>It doesn’t blink.</Translated>
       </h1>
       <div className="hero-row" data-hero-rest>
         <div>
           <p className="t-lead">
-            Automated trading for MetaTrader.
+            <Translated>Automated trading for MetaTrader.</Translated>
             <br />
-            No sleep. No emotion. No hesitation.
+            <Translated>No sleep. No emotion. No hesitation.</Translated>
           </p>
           <p className="t-small ash" style={{ marginTop: 8 }}>
-            Trading involves risk. You can lose your capital.
+            <Translated>Trading involves risk. You can lose your capital.</Translated>
           </p>
         </div>
         <p ref={aside} className="t-small ash hero-aside" style={{ visibility: "hidden" }}>
-          You blinked. It didn’t.
+          <Translated>You blinked. It didn’t.</Translated>
         </p>
         <div className="hero-actions">
           <button type="button" className="pill pill-gold" onClick={() => scrollToId("beasts")}>
-            Meet the beasts
+            <Translated>Meet the beasts</Translated>
           </button>
           <button
             type="button"
@@ -75,7 +82,7 @@ export const HeroCopy = forwardRef<HTMLDivElement, { calm: boolean }>(function H
             data-sound
             onClick={() => switchSound(true)}
           >
-            Better with sound
+            <Translated>Better with sound</Translated>
           </button>
         </div>
       </div>

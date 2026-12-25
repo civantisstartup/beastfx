@@ -1,3 +1,4 @@
+import { Translated } from "@/components/frame/Translated";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef } from "react";
 
@@ -18,7 +19,13 @@ export type Beast = {
 const SHUT = { open: 0.03, pupil: 0.04, power: 1.25 };
 const STARE = { open: 0.86, pupil: 0.13, power: 1 };
 
-type Props = { beast: Beast; open: boolean; calm: boolean; onOpen: () => void; onClose: () => void };
+type Props = {
+  beast: Beast;
+  open: boolean;
+  calm: boolean;
+  onOpen: () => void;
+  onClose: () => void;
+};
 
 /** One beast: a closed eye in the dark that opens when it is chosen. */
 export function BeastPanel({ beast, open, calm, onOpen, onClose }: Props) {
@@ -36,7 +43,12 @@ export function BeastPanel({ beast, open, calm, onOpen, onClose }: Props) {
       const pan = panOf(link.current);
       play((s) => s.lid(true, 0.7, pan));
     }
-    const tween = gsap.to(eye, { ...(open ? STARE : SHUT), duration: open ? 0.9 : 0.6, ease: EASE_LID, overwrite: true });
+    const tween = gsap.to(eye, {
+      ...(open ? STARE : SHUT),
+      duration: open ? 0.9 : 0.6,
+      ease: EASE_LID,
+      overwrite: true,
+    });
     return () => {
       tween.kill();
     };
@@ -55,12 +67,21 @@ export function BeastPanel({ beast, open, calm, onOpen, onClose }: Props) {
       onBlur={onClose}
     >
       <LazyMount className="beast-eye">
-        <Eye state={eye} palette={beast.world} mode={calm ? "still" : open ? "live" : "rest"} className="block h-full w-full" />
+        <Eye
+          state={eye}
+          palette={beast.world}
+          mode={calm ? "still" : open ? "live" : "rest"}
+          className="block h-full w-full"
+        />
       </LazyMount>
       <div className="beast-copy">
         <h2 className="beast-name">{beast.name}</h2>
-        <p className="beast-hook">{beast.hook}</p>
-        <p className="beast-text">{beast.text}</p>
+        <p className="beast-hook">
+          <Translated>{beast.hook}</Translated>
+        </p>
+        <p className="beast-text">
+          <Translated>{beast.text}</Translated>
+        </p>
       </div>
     </Link>
   );
