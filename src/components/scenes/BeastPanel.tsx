@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { LazyMount } from "@/components/frame/LazyMount";
 import { Eye } from "@/components/webgl/eye/Eye";
 import { createEyeState, type EyePalette } from "@/components/webgl/eye/eyeState";
+import { WAKE } from "@/lib/beast/descent";
 import { EASE_LID, gsap } from "@/lib/gsap";
 import { panOf, play } from "@/lib/score";
 
@@ -18,9 +19,14 @@ export type Beast = {
 
 const SHUT = { open: 0.03, pupil: 0.04, power: 1.25 };
 const STARE = { open: 0.86, pupil: 0.13, power: 1 };
+/** While its claw is on its way: open exactly as wide as the claw that lands on it. */
+const WAKING = { open: WAKE, pupil: 0.04, power: 1.5 };
 
 type Props = {
   beast: Beast;
+  index: number;
+  /** The claw of the fall has become this eye. */
+  landed: boolean;
   open: boolean;
   calm: boolean;
   onOpen: () => void;
@@ -28,10 +34,11 @@ type Props = {
 };
 
 /** One beast: a closed eye in the dark that opens when it is chosen. */
-export function BeastPanel({ beast, open, calm, onOpen, onClose }: Props) {
+export function BeastPanel({ beast, index, landed, open, calm, onOpen, onClose }: Props) {
   const eye = useMemo(() => createEyeState({ ...SHUT, cy: 0.16, chart: 0.9 }), []);
   const wide = open || calm;
   const link = useRef<HTMLAnchorElement>(null);
+  const wasLanded = useRef(true);
 
   useEffect(() => {
     if (calm) {
@@ -43,16 +50,19 @@ export function BeastPanel({ beast, open, calm, onOpen, onClose }: Props) {
       const pan = panOf(link.current);
       play((s) => s.lid(true, 0.7, pan));
     }
+    const first = landed && !wasLanded.current; // the claw has just become this eye
+    wasLanded.current = landed;
     const tween = gsap.to(eye, {
-      ...(open ? STARE : SHUT),
-      duration: open ? 0.9 : 0.6,
-      ease: EASE_LID,
+      ...(open ? STARE : landed ? SHUT : WAKING),
+      duration: open ? 0.9 : first ? 1.1 : landed ? 0.6 : 0.2,
+      delay: first && !open ? index * 0.11 : 0,
+      ease: first && !open ? "power3.inOut" : EASE_LID,
       overwrite: true,
     });
     return () => {
       tween.kill();
     };
-  }, [eye, open, calm]);
+  }, [eye, open, calm, landed, index]);
 
   return (
     <Link

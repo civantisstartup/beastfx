@@ -1,4 +1,4 @@
-// soundscape.ts: every sound of the site, made on the spot with Web Audio. No file to download.
+// soundscape.ts: every sound of the site, made on the spot with Web Audio. One single recording: the strike.
 // One room (the same reverb for everything), one key (F sharp), four materials: skin, breath, heart, metal.
 // Rule of the mix: silence is part of the score, and two big sounds never play together.
 
@@ -8,67 +8,11 @@ const note = (semitones: number) => ROOT * 2 ** (semitones / 12);
 const SCALE = [36, 39, 41, 43, 46, 48, 51, 53, 55, 58, 60];               // F sharp minor pentatonic, three octaves up
 const clamp = (v: number, a = 0, b = 1) => Math.min(Math.max(v, a), b);
 
-// --- the voice of the beast, made sample by sample. Two folds beat in the throat, one for the note, one for the growl; a long muzzle colours them.
-type Curve = readonly (readonly [number, number])[];
-const along = (t: number, c: Curve) => { let i = 1; while (i < c.length - 1 && t > c[i][0]) i++; const a = c[i - 1], b = c[i], k = clamp((t - a[0]) / (b[0] - a[0])); return a[1] + (b[1] - a[1]) * k * k * (3 - 2 * k); };
-const by = (c: Curve, k: number): Curve => c.map(([t, v]) => [t, v * k] as const);
-type Voice = Record<"env" | "note" | "loose" | "uneven" | "growl" | "depth" | "mouth" | "bright" | "breath" | "spit" | "push", Curve>;
-const ROAR: Voice = {                                                     // seconds, value. A growl under the claws, the jaws open, two long pushes, then a growl that sinks
-  env: [[0, 0], [0.05, 0.30], [0.26, 0.42], [0.58, 1], [0.98, 0.82], [1.45, 1], [2.10, 0.90], [2.75, 0.62], [3.35, 0.42], [4.10, 0.20], [4.70, 0]],
-  note: [[0, 47], [0.26, 56], [0.58, 98], [0.98, 85], [1.45, 94], [2.1, 79], [2.8, 57], [3.5, 45], [4.7, 34]], loose: [[0, 0.074], [0.58, 0.060], [2.1, 0.056], [2.9, 0.051], [4.7, 0.046]], uneven: [[0, 0.70], [0.58, 0.68], [2.1, 0.70], [4.7, 0.86]],
-  growl: [[0, 19], [0.26, 24], [0.58, 41], [1.45, 35], [2.1, 28], [2.9, 19], [3.7, 14], [4.7, 10]], depth: [[0, 0.95], [0.26, 0.88], [0.58, 0.42], [1.45, 0.48], [2.1, 0.62], [2.9, 0.92], [4.7, 0.99]],
-  mouth: [[0, 0.62], [0.26, 0.70], [0.58, 1.06], [1.45, 1.04], [2.25, 0.92], [3.10, 0.78], [4.70, 0.68]], bright: [[0, 0.27], [0.26, 0.33], [0.58, 0.66], [1.45, 0.62], [2.25, 0.47], [3.3, 0.35], [4.7, 0.25]],
-  breath: [[0, 0.010], [0.26, 0.019], [0.58, 0.048], [1.75, 0.043], [2.7, 0.026], [3.6, 0.016], [4.7, 0.007]], spit: [[0, 0.36], [0.58, 0.56], [2.1, 0.51], [3.1, 0.41], [4.7, 0.31]], push: [[0, 0.63], [0.58, 0.92], [1.55, 0.87], [2.8, 0.70], [4.7, 0.60]],
-};
-const CRY: Voice = {                                                      // over it, the cry of something enormous: almost a trumpet, only while the jaws are open
-  ...ROAR, env: [[0, 0], [0.44, 0], [0.70, 0.85], [1.00, 0.70], [1.45, 1], [2.00, 0.80], [2.70, 0.20], [3.10, 0], [4.70, 0]], note: [[0, 142], [0.44, 152], [0.72, 241], [1.02, 210], [1.45, 229], [2.1, 182], [2.8, 128], [4.7, 111]],
-  loose: [[0, 0.046], [4.7, 0.042]], uneven: [[0, 0.75], [4.7, 0.75]], growl: [[0, 27], [1.45, 31], [4.7, 22]], depth: [[0, 0.30], [1.45, 0.36], [2.7, 0.55], [4.7, 0.60]], breath: [[0, 0.017], [4.7, 0.017]],
-};
-const dice = (seed: number) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-/** `run(n)` makes the next n samples and says whether it is finished: a little on every frame, and the page never stutters. */
-function throatOf(sr: number, size: number, o: Voice, seed: number) {
-  const N = Math.floor(o.env[o.env.length - 1][0] * sr), out = new Float32Array(N), rnd = dice(seed), hz = [322, 574, 874, 1244, 2206, 2915, 3197, 4610], wide = [79, 65, 66, 142, 264, 215, 450, 525], loud = [0.55, 1.46, 1.76, 0.68, 2.67, 1.01, 0.88, 0.42], n = hz.length;
-  const z1 = new Float64Array(n), z2 = new Float64Array(n), c1 = new Float64Array(n), c2 = new Float64Array(n), g = new Float64Array(n), up = 44100 / sr, soft = 1 - 0.45 ** up, lean = 1 - 0.06 * up;
-  let i = 0, next = 0, age = 1e9, amp = 0, odd = 1, beat = 0, bage = 1e9, bamp = 1, px = 0, lp = 0, slow = 0, env = 0, breath = 0, spit = 0, push = 1, depth = 0;
-  return { out, run(count: number) {
-    for (const end = Math.min(N, i + count); i < end; i++) {
-      const t = i / sr;
-      if (i % 32 === 0) {
-        slow += (rnd() * 2 - 1 - slow) * 0.02 * up; env = along(t, o.env); breath = along(t, o.breath); spit = along(t, o.spit); push = along(t, o.push); depth = along(t, o.depth); const m = along(t, o.mouth) * size * (1 + 0.15 * slow), b = along(t, o.bright);
-        for (let k = 0; k < n; k++) { const w = (2 * Math.PI * Math.min(hz[k] * m, sr * 0.45)) / sr, r = Math.exp((-Math.PI * wide[k] * (0.8 + 0.5 * b)) / sr); c1[k] = 2 * r * Math.cos(w); c2[k] = -r * r; g[k] = (1 - r) * loud[k] * (k > 2 ? b ** (0.35 * (k - 2)) : 1) * (k % 2 ? -9 : 9); }
-      }
-      if (i >= next) { age = 0; odd = -odd; amp = (0.62 + 0.55 * rnd()) * (odd > 0 ? 1 : along(t, o.uneven)); next = i + (sr / (along(t, o.note) * (1 + 0.3 * slow))) * (1 + along(t, o.loose) * (rnd() * 2 - 1)); }
-      if (i >= beat) { bage = 0; bamp = 0.72 + 0.5 * rnd(); beat = i + (sr / (along(t, o.growl) * (1 + 0.3 * slow))) * (1 + 0.14 * (rnd() * 2 - 1)); }
-      const a = age++ / sr, b = bage++ / sr, w = rnd() * 2 - 1; lp += (w - lp) * soft;
-      const edge = a < 0.0005 ? a / 0.0005 : Math.exp(-(a - 0.0005) / 0.0014), flap = 1 - depth + depth * bamp * 1.5 * Math.min(b / 0.002, 1) * Math.exp(-Math.max(b - 0.004, 0) / 0.0125);
-      const x = (amp * edge * 1.4 + lp * (amp * Math.exp(-a / 0.0035) * spit + breath)) * flap, d = (x - lean * px) / up; px = x;
-      let y = 0; for (let k = 0; k < n; k++) { const v = d * g[k] + c1[k] * z1[k] + c2[k] * z2[k]; z2[k] = z1[k]; z1[k] = v; y += v; }
-      out[i] = Math.tanh(y * push * up) * env;
-    }
-    return i >= N;
-  } };
-}
-/** One claw, high and sharp: an edge, a blade that screams upwards as it scrapes, air split open, skin tearing behind, then the steel that keeps ringing. */
-function clawOf(sr: number) {
-  const N = Math.floor(0.9 * sr), out = new Float32Array(N), rnd = dice(5), tau = 2 * Math.PI, steel = [3620, 4570, 5710, 7080, 8690, 10400, 12500], n = steel.length, y1 = new Float64Array(n), y2 = new Float64Array(n), c1 = new Float64Array(n), c2 = new Float64Array(n), g = new Float64Array(n);
-  const band = (f: number, w: number) => { let a = 0, b = 0, c = 0, d = 0, k = 0; const set = (nf: number, nw: number) => { const r = Math.exp((-Math.PI * nw) / sr); c = 2 * r * Math.cos((tau * Math.min(nf, sr * 0.45)) / sr); d = -r * r; k = (1 - r) * 5; }; set(f, w); return { set, run(x: number) { const y = k * x + c * a + d * b; b = a; a = y; return y; } }; };
-  const air = band(3000, 1500), t1 = band(2400, 420), t2 = band(4300, 650), t3 = band(7600, 1100); let i = 0, hp = 0, px = 0, slip = 0, grip = 1, next = 0;
-  return { out, run(count: number) { for (const end = Math.min(N, i + count); i < end; i++) {
-    const t = i / sr, w = rnd() * 2 - 1, k = Math.min(t / 0.075, 1);
-    if (i % 8 === 0) {
-      const glide = 0.74 + 0.42 * k * k * (3 - 2 * k) - 0.05 * Math.min(Math.max(t - 0.075, 0) / 0.5, 1); const wear = 1 - Math.min(Math.max(t - 0.040, 0) / 0.022, 1); air.set(3400 * 3.5 ** k * Math.exp(-Math.max(t - 0.075, 0) / 0.12), 1500 + 2600 * k);
-      for (let m = 0; m < n; m++) { const r = Math.exp((-Math.PI * (wear * (64 + m * 20) + (1 - wear) * (3 + m * 1.1))) / sr), f = (tau * Math.min(steel[m] * glide, sr * 0.45)) / sr; c1[m] = 2 * r * Math.cos(f); c2[m] = -r * r; g[m] = Math.sqrt(1 - r) * [0.8, 1, 1, 0.9, 0.7, 0.5, 0.35][m]; }
-    }
-    if (i >= next) { grip = 0.25 + rnd(); next = i + sr / (190 + 160 * rnd()); }                                              // the claw sticks and slips: that is the rasp in the scream
-    slip += (grip - slip) * 0.02; const rub = w * slip * Math.min(t / 0.002, 1) * (t < 0.050 ? 0.85 + 0.15 * k : Math.exp(-(t - 0.050) / 0.016));
-    let blade = 0; for (let m = 0; m < n; m++) { const v = rub * g[m] + c1[m] * y1[m] + c2[m] * y2[m]; y2[m] = y1[m]; y1[m] = v; blade += m % 2 ? -v : v; }
-    const grain = t > 0.02 && rnd() < (1300 * Math.exp(-(t - 0.02) / 0.06) + (t < 0.35 ? 25 : 0)) / sr ? (rnd() < 0.5 ? -1 : 1) * (0.4 + rnd()) : 0, rip = (t1.run(grain) + t2.run(grain) + t3.run(grain)) * Math.exp(-t / 0.07);
-    const x = blade * 1.5 + air.run(w) * Math.min(t / 0.003, 1) * Math.exp(-Math.max(t - 0.045, 0) / 0.022) * 0.55 + rip * 1.1 + w * Math.exp(-t / 0.0007) * 1.1; hp = 0.80 * (hp + x - px); px = x; out[i] = hp * Math.min((N - i) / (0.1 * sr), 1);
-  } return i >= N; } };
-}
+/** The strike: three claws, a roar, then a growl that calms down. 2.9 seconds. If the file lives somewhere else, change this address only. */
+export const STRIKE = "/sounds/strike.mp3";
 
 /** Builds the whole instrument on any audio context, so it can also be rendered offline and measured. */
-export function createSoundscape(ctx: BaseAudioContext) {
+export function createSoundscape(ctx: BaseAudioContext, file = STRIKE) {
   const sr = ctx.sampleRate, now = () => ctx.currentTime, rnd = (a: number, b: number) => a + Math.random() * (b - a);
   const gain = (v: number, to?: AudioNode) => { const g = ctx.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
   const filter = (type: BiquadFilterType, f: number, q: number, to?: AudioNode) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; if (to) b.connect(to); return b; };
@@ -154,23 +98,23 @@ export function createSoundscape(ctx: BaseAudioContext) {
   const choir = gain(0), useChoir = plug(choir, dry, gain(0.55, roomIn)), choirF = filter("lowpass", 320, 0.8, choir);
   const voices = FROM.map((f, i) => { const p = ctx.createStereoPanner(); p.pan.value = (i / 5 - 1) * 0.92; p.connect(choirF); const g = gain(i < 3 ? 0.12 : 0.075, p), a = osc("sawtooth", f, g), b = osc("triangle", f, g), m = gain(f * 0.016); a.detune.value = -5; b.detune.value = 6; m.connect(a.frequency); m.connect(b.frequency); osc("sine", 0.13 + i * 0.037, m).start(); a.start(); b.start(); return { a, b, m, p, f, side: (i / 5 - 1) * 0.92 }; });
 
-  // three throats, one beast: the main one, a heavier one that gurgles on the left, the cry on the right. Made little by little, in the background.
-  const half = Math.max(22050, sr / 2), parts = [throatOf(half, 0.58, ROAR, 77), throatOf(half, 0.40, { ...ROAR, note: by(ROAR.note, 0.5), growl: by(ROAR.growl, 0.8), loose: by(ROAR.loose, 1.3) }, 4021), throatOf(half, 0.76, CRY, 90017), clawOf(sr)];
-  let voice: { roar: AudioBuffer; claw: AudioBuffer } | null = null, lastA = -1, roaring: { g: GainNode[]; end: number } | null = null, struck = -9;
-  const silence = (seconds: number) => { if (roaring && now() < roaring.end) for (const g of roaring.g) { g.gain.cancelScheduledValues(now()); g.gain.setTargetAtTime(0, now(), seconds / 3); } roaring = null; };
-  const forge = (count: number) => {
-    if (voice) return voice; if (!parts.every((v) => v.run(count)) && count < 1e9) return null;
-    const [a, b, c, e] = parts.map((v) => v.out), n = a.length, roar = ctx.createBuffer(2, n, half), L = roar.getChannelData(0), R = roar.getChannelData(1), claw = ctx.createBuffer(1, e.length, sr), C = claw.getChannelData(0), d1 = Math.round(0.016 * half), d2 = Math.round(0.007 * half);
-    let top = 0, edge = 0;
-    for (let i = 0; i < n; i++) { const m = 0.60 * a[i], l = i < d1 ? 0 : b[i - d1], h = i < d2 ? 0 : c[i - d2] || 0; L[i] = m + 0.44 * l + 0.18 * h; R[i] = m + 0.24 * l + 0.33 * h; top = Math.max(top, Math.abs(L[i]), Math.abs(R[i])); }
-    for (let i = 0; i < n; i++) { L[i] /= top; R[i] /= top; }
-    for (let i = 0; i < e.length; i++) edge = Math.max(edge, Math.abs(e[i])); for (let i = 0; i < e.length; i++) C[i] = e[i] / edge;
-    return (voice = { roar, claw });
-  };
-  const work = () => { if (!forge(2400)) window.setTimeout(work, 40); }; if ("close" in ctx) window.setTimeout(work, 4000);           // ready long before anyone reaches the eye, half a millisecond at a time
+  // the strike is loaded as soon as the sound is on, long before anyone reaches the eye
+  let strike: { buffer: AudioBuffer; lead: number } | null = null, striking: { g: GainNode; end: number } | null = null;
+  const loaded = fetch(file).then((r) => { if (!r.ok) throw new Error(`${r.status}`); return r.arrayBuffer(); }).then((b) => new Promise<AudioBuffer>((ok, no) => { void ctx.decodeAudioData(b, ok, no); }))
+    .then((buffer) => { const d = buffer.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < 0.01) i++; strike = { buffer, lead: Math.max(0, i / buffer.sampleRate - 0.002) }; }).catch((e) => console.warn("Beast FX: the strike could not be loaded,", file, e));   // lead: some browsers keep the silence that MP3 adds in front
   const from = (buffer: AudioBuffer, rate: number, to: AudioNode) => { const n = ctx.createBufferSource(); n.buffer = buffer; n.playbackRate.value = rate; n.connect(to); return n; };
+  const silence = (seconds: number) => { if (striking && now() < striking.end) { striking.g.gain.cancelScheduledValues(now()); striking.g.gain.setTargetAtTime(0, now(), seconds / 3); } striking = null; };
 
   const duck = (depth: number, back: number) => { const t = now(); bed.gain.cancelScheduledValues(t); bed.gain.setTargetAtTime(BED * depth, t, 0.02); bed.gain.setTargetAtTime(BED, t + 0.25, back); };
+  /** The heart of "It waits.": right against the ear. The deep beat is for headphones, the body for a computer, the knock for a phone. `k` 0 to 1: the strike comes closer. */
+  const chest = ctx.createWaveShaper(); chest.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 2.6)); chest.connect(gain(0.86, dry)); chest.connect(gain(0.16, roomIn));   // pushed until it saturates, as when one's own blood is heard
+  const near = (k: number) => {
+    const t = now() + 0.01, o = gain(0.62 + 0.20 * clamp(k), chest);
+    [[0, 1, 1], [0.235 - 0.055 * clamp(k), 0.62, 1.14]].forEach(([d, a, f]) => {
+      tone("sine", 58 * f, 39, t + d, 0.80 * a, 0.008, 0.26, o); tone("sine", 122 * f, 70, t + d, 0.95 * a, 0.004, 0.17, o); tone("triangle", 236 * f, 124, t + d, 0.80 * a, 0.002, 0.095, o); tone("triangle", 455 * f, 210, t + d, 0.42 * a, 0.0015, 0.045, o);
+      hiss("bandpass", 780 * f, 240, 0.6, t + d, 0.95 * a, 0.0015, 0.055, o);
+    });
+  };
   let merged = false; const between = (a: number, b: number, v: number) => { const x = clamp((v - a) / (b - a)); return x * x * (3 - 2 * x); };
 
   const cue = {
@@ -183,7 +127,7 @@ export function createSoundscape(ctx: BaseAudioContext) {
     hush(on: boolean) { bed.gain.cancelScheduledValues(now()); bed.gain.setTargetAtTime(BED * (on ? 0.06 : 1), now(), on ? 0.09 : 0.7); },
     /** Air passing by. `v` is the speed of the scroll, 0 to 1. */
     wind(v: number) { const t = now(); useWind(v > 0.01); wind.gain.setTargetAtTime(clamp(v) ** 1.5 * 0.075, t, 0.12); windF.frequency.setTargetAtTime(220 + 900 * clamp(v), t, 0.12); },
-    heartbeat(level: number) { const t = now() + 0.02, k = clamp(level / 6), o = out(0.5 + 0.22 * k, 0, 0.12); [[0, 1], [0.21 - 0.05 * k, 0.62]].forEach(([d, a]) => { tone("sine", 62 + 10 * k, 35, t + d, 0.95 * a, 0.012, 0.22, o); hiss("lowpass", 150, 80, 0.5, t + d, 0.22 * a, 0.006, 0.07, o); }); },
+    heartbeat(level: number, close?: number) { if (close !== undefined) return near(close); const t = now() + 0.02, k = clamp(level / 6), o = out(0.5 + 0.22 * k, 0, 0.12); [[0, 1], [0.21 - 0.05 * k, 0.62]].forEach(([d, a]) => { tone("sine", 62 + 10 * k, 35, t + d, 0.95 * a, 0.012, 0.22, o); hiss("lowpass", 150, 80, 0.5, t + d, 0.22 * a, 0.006, 0.07, o); }); },
 
     /** An eyelid. `size` 1 is the giant eye, 0.35 a scale. */
     lid(opening: boolean, size = 1, pan = 0) {
@@ -244,10 +188,7 @@ export function createSoundscape(ctx: BaseAudioContext) {
 
     /** Inside the eye. `a` from -1 to 5: below 0 the city heard from outside, 0 to 1 the city that never sleeps for it, 1 to 2 the rain of gold, 2 to 3 the crash, then silence. Call it on every frame. */
     descent(a: number) {
-      forge(1800); if (a < 3.9) silence(0.5);                                                                            // scrolled back before the strike
-      if (lastA >= 4 && lastA < 4.5 && a >= 4.5 && a < 5 && voice && !often("settle", 2)) {                              // the claws become three narrowed eyes: a low growl from each, once the roar has sunk
-        const v = voice, t0 = Math.max(now(), struck + 2.7); [[-0.75, 1.05], [0, 0.90], [0.75, 1.25]].forEach(([p, rate], i) => { const at = t0 + i * 0.16, g = gain(0, out(1, p, 0.4)); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(0.20, at + 0.3); g.gain.setTargetAtTime(0, at + 0.8, 0.22); from(v.roar, rate, g).start(at, 2.75); if (roaring) { roaring.g.push(g); roaring.end = at + 3; } });
-      } lastA = a;
+      if (a < 3.9) silence(0.5);                                                                                          // scrolled back before the strike
       const t = now(), w1 = (0.35 * between(-0.6, 0, a) + 0.65 * between(0.02, 0.3, a)) * (1 - between(0.86, 1.2, a)), w2 = between(0.84, 1.2, a) * (1 - between(1.86, 2.1, a)), w3 = between(1.86, 2.2, a) * (1 - between(2.84, 2.96, a)), cut = a > 2.8 ? 0.03 : 0.16;
       useCity(w1 > 0.001); usePour(w2 > 0.001); useStorm(w3 > 0.001); city.gain.setTargetAtTime(w1 * 0.14, t, cut); pour.gain.setTargetAtTime(w2 * 0.26, t, cut); storm.gain.setTargetAtTime(w3 * 0.30, t, cut);
       if (w1 > 0.2 && !often("pane", rnd(0.07, 0.19))) click(t, rnd(0.03, 0.085) * w1, rnd(1.2, 1.9), rnd(-1, 1));                                          // windows that go out
@@ -256,15 +197,11 @@ export function createSoundscape(ctx: BaseAudioContext) {
     },
     /** Lightning. `pan` from -1 to 1. */
     thunder(pan = 0) { if (often("thunder", 1)) return; const t = now(), o = out(0.75, pan * 0.7, 0.6); hiss("bandpass", 2600, 320, 0.6, t, 0.30, 0.004, 0.16, o); hiss("lowpass", 900, 70, 0.6, t + 0.03, 0.55, 0.03, 1.9, o); tone("sine", 66, 28, t + 0.02, 0.60, 0.03, 1.5, o); hiss("lowpass", 260, 60, 0.7, t + 0.34, 0.34, 0.12, 1.6, o); },
-    /** The attack. Three claws, high and sharp, from left to right; under them it growls, then the jaws open on a long, deep roar that comes back from the walls. */
+    /** The attack: the recording, untouched. It goes around the desk, so nothing reshapes it, and the rest of the site steps back. */
     claws() {
-      if (often("claws", 1.2)) return; silence(0.2); const clock = performance.now(), asked = now(), v = forge(1e9)!, t = (struck = Math.max(now(), asked + (performance.now() - clock) / 1000)), g = gain(0.37), low = gain(0, g), o = osc("sine", 40, low); stage = t + 1.2; duck(0.2, 1.8); roaring = { g: [g], end: t + 5 };
-      g.connect(dry); g.connect(gain(0.40, roomIn)); from(v.roar, 1, g).start(t);
-      const rasp = ctx.createWaveShaper(), high = filter("highpass", 330, 0.7, filter("lowpass", 2400, 0.6, gain(0.19, dry))); rasp.curve = Float32Array.from({ length: 513 }, (_, i) => Math.tanh((i / 256 - 1) * 7)); g.connect(rasp); rasp.connect(high);   // the same roar, torn: that is what a phone lets you hear of it
-      [[0.24, 0.20, 1500, -0.7], [0.43, 0.14, 900, 0.7]].forEach(([wait, level, cut, side]) => { const d = ctx.createDelay(1), p = ctx.createStereoPanner(); d.delayTime.value = wait; p.pan.value = side; p.connect(dry); g.connect(d); d.connect(filter("lowpass", cut, 0.5, gain(level, p))); });
-      [[0, 38], [0.6, 50], [1.5, 47], [2.4, 40], [4, 32]].forEach(([at, f]) => o.frequency.linearRampToValueAtTime(f, t + at)); [[0, 0], [0.6, 0.34], [1.6, 0.34], [2.6, 0.16], [4, 0]].forEach(([at, l]) => low.gain.linearRampToValueAtTime(l, t + at)); o.start(t); o.stop(t + 4.1);   // what the chest feels
-      [-0.85, 0, 0.85].forEach((p, i) => from(v.claw, [1, 1.12, 0.92][i], out(0.74 + i * 0.10, p, 0.30)).start(t + i * 0.085));
-      const body = out(0.8, 0, 0.3); tone("sine", 70, 28, t + 0.18, 0.50, 0.008, 0.9, body); hiss("lowpass", 700, 80, 0.7, t + 0.18, 0.18, 0.004, 0.22, body);
+      if (often("claws", 1.2)) return; silence(0.12); const t = now() + 0.005; stage = t + 1.2; duck(0.05, 2.4);
+      if (!strike) { [-0.8, 0, 0.8].forEach((p, i) => hiss("bandpass", 3200, 9000, 0.8, t + i * 0.105, 0.55, 0.012, 0.10, out(1, p, 0.2))); const o = out(1, 0, 0.4); hiss("lowpass", 900, 70, 0.6, t + 0.22, 0.6, 0.03, 1.6, o); tone("sine", 70, 30, t + 0.22, 0.8, 0.02, 1.4, o); return; }   // the file is missing: something still happens
+      const g = gain(0.93, master); from(strike.buffer, 1, g).start(t, strike.lead); striking = { g, end: t + strike.buffer.duration };
     },
     /** The line that draws itself. `speed` 0 (still) to 1, `x` where its tip is, -1 to 1: the line hums its own chart. Call it on every frame while the section is on screen. */
     thread(speed: number, x = 0) {
@@ -297,7 +234,7 @@ export function createSoundscape(ctx: BaseAudioContext) {
     tick(pan = 0) { const t = now(); click(t, 0.10, 0.95, pan); tone("sine", 210, 150, t, 0.05, 0.003, 0.06, seat(pan)); },
   };
   cue.world("night");
-  return cue;
+  return Object.assign(cue, { loaded });
 }
 
 // --- the switch, shared by the whole site --------------------------------------------------------------------------

@@ -7,6 +7,7 @@ import { HeaderOver } from "@/components/frame/HeaderOver";
 import { createEyeHandle, Eye } from "@/components/webgl/eye/Eye";
 import { createEyeState } from "@/components/webgl/eye/eyeState";
 import { createDescent, type DescentMoment } from "@/lib/beast/descent";
+import { createLanding } from "@/lib/beast/landing";
 import { buzz, touch } from "@/lib/beast/touch";
 import {
   DIVE_AT,
@@ -15,7 +16,9 @@ import {
   FALL_LINES,
   FALL_SCREENS,
   FALL_UNITS,
+  LANDED_AT,
   LINES_AT,
+  LINES_UNITS,
   SCENE_FROM,
 } from "@/lib/fall";
 import { EASE_LID, EASE_OUT, gsap, useGSAP } from "@/lib/gsap";
@@ -38,6 +41,7 @@ export function HeroFall() {
   const eye = useMemo(() => createEyeState({ open: 0, pupil: 0.6, cy: 0.14 }), []);
   const handle = useMemo(createEyeHandle, []);
   const city = useRef<HTMLCanvasElement>(null);
+  const wordsBox = useRef<HTMLDivElement>(null);
   const descent = useRef<ReturnType<typeof createDescent>>(null);
   const lines = useRef(FALL_LINES.map((l) => t(l.text)));
   lines.current = FALL_LINES.map((l) => t(l.text));
@@ -103,8 +107,11 @@ export function HeroFall() {
           if ("line" in m) {
             if (m.line < 4) s.lid(true, 0.35);
             s.hush(m.line === 3); // the fourth sentence silences the room
-          } else if ("beat" in m) s.heartbeat(0);
-          else if ("thunder" in m) s.thunder(m.thunder);
+          } else if ("beat" in m) {
+            // closer to the strike, faster and harder
+            s.heartbeat(0, m.beat);
+            buzz([12, 110, 8]);
+          } else if ("thunder" in m) s.thunder(m.thunder);
           else {
             // the beast attacks: three claws, then a long roar
             s.hush(false);
@@ -112,6 +119,14 @@ export function HeroFall() {
             buzz([40, 60, 120]);
           }
         });
+      // The three claws land on the three closed eyes of the next section: measured before the pin.
+      const landing = createLanding(document.querySelector<HTMLElement>(".beasts-track"), () =>
+        play((s) =>
+          [-0.7, 0, 0.7].forEach((pan, i) =>
+            window.setTimeout(() => s.lid(false, 0.45, pan), i * 110),
+          ),
+        ),
+      );
       const make = () => {
         if (made) return;
         made = true;
@@ -125,6 +140,8 @@ export function HeroFall() {
               style,
               on,
               tilt: () => touch.tilt,
+              words: wordsBox.current,
+              ...(landing ? { nests: landing.nests } : {}),
             });
         } catch (err) {
           console.warn(err);
@@ -168,7 +185,7 @@ export function HeroFall() {
         .to(eye, { dive: 1, duration: DIVE_UNITS, ease: "power2.in" }, DIVE_AT);
       const fall = { p: -1 };
       tl.to(fall, { p: 0, duration: DIVE_UNITS, ease: "power2.in" }, DIVE_AT) // the very move of the dive
-        .to(fall, { p: 1, duration: FALL_UNITS - LINES_AT }, LINES_AT) // the five sentences
+        .to(fall, { p: 1, duration: LINES_UNITS }, LINES_AT) // the five sentences
         .set({}, {}, FALL_UNITS);
 
       let onScreen = true;
@@ -180,6 +197,7 @@ export function HeroFall() {
       const tick = () => {
         if (document.documentElement.dataset.gate === "on") {
           handle.show(false);
+          d?.setVisible(false);
           return;
         }
         const u = tl.time();
@@ -189,6 +207,7 @@ export function HeroFall() {
         inside = seen && u >= SCENE_FROM;
         d?.setVisible(inside);
         d?.set(fall.p);
+        landing?.set(inside && d ? d.born() : u > LANDED_AT ? 1 : 0); // 0: only the claws. 1: only the three eyes
         // under the scene the eye draws nothing
         handle.show(seen && u < EYE_UNTIL);
         if (eyeCanvas) eyeCanvas.style.visibility = u >= EYE_UNTIL ? "hidden" : "";
@@ -208,6 +227,7 @@ export function HeroFall() {
         window.clearTimeout(idle);
         window.removeEventListener("scroll", make);
         d?.destroy();
+        landing?.destroy();
         descent.current = null;
         if (inside)
           play((s) => {
@@ -241,6 +261,7 @@ export function HeroFall() {
           className="herofall-eye"
           handle={handle}
         />
+        {still ? null : <div ref={wordsBox} className="fall-words" />}
         <HeaderOver />
         <HeroCopy ref={copy} calm={calm} />
       </div>

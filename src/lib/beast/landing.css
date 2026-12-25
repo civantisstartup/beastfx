@@ -1,0 +1,28 @@
+/* landing.css: the section of the three beasts lies exactly over the last picture of the fall. The claws become its eyes there, then both scroll away together.
+   Nothing here applies before the fall is running, nor in the calm version: the section is then where it has always been. */
+.beasts-track { position: relative; --hold: 170lvh; }
+.beasts-anchor { position: absolute; inset: 0 auto auto 0; width: 1px; height: 1px; pointer-events: none; }
+
+[data-fall="on"] .beasts-track { z-index: 1; margin-top: calc(-100lvh - var(--hold)); pointer-events: none; }
+[data-fall="on"] .beasts-anchor { top: var(--hold); }
+[data-fall="on"] .beasts { opacity: var(--born, 1); pointer-events: none; }
+[data-fall="on"] .beasts[data-awake] { pointer-events: auto; }
+
+/* the three names rise once the eyes are there, one after the other */
+[data-fall="on"] .beast-copy > * { opacity: 0; transform: translateY(18px); transition: opacity 0.35s, transform 0.35s; }
+[data-fall="on"] .beasts[data-landed] .beast-copy > * { opacity: 1; transform: none; transition: opacity 0.7s, transform 0.9s cubic-bezier(0.16, 1, 0.3, 1); transition-delay: calc(var(--n, 0) * 110ms + 120ms); }
+[data-fall="on"] .beasts[data-landed] .beast-copy > .beast-name { transition: opacity 0.7s calc(var(--n, 0) * 110ms + 120ms), transform 0.9s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--n, 0) * 110ms + 120ms), font-stretch 0.7s var(--ease-lid), font-size 0.7s var(--ease-lid), color 0.5s var(--ease-out); }
+.beast:nth-of-type(2) { --n: 1; } .beast:nth-of-type(3) { --n: 2; }
+
+@media (min-width: 768px) {
+  [data-fall="on"] .beasts-track { height: calc(max(100svh, 620px) + var(--hold)); }
+  [data-fall="on"] .beasts { position: sticky; top: 0; }
+}
+/* on a phone one eye fills the screen: the first card waits in place, the two others still slide over it */
+@media (max-width: 767px) {
+  [data-fall="on"] .beasts > .beast:nth-of-type(2) { margin-top: var(--hold); }
+}
+/* three lines of text or two: the three names stay on one line */
+@media (min-width: 768px) { .beasts .beast-text { min-height: 4.7em; } }
+/* calm version: the three eyes are open side by side, and the three names fit in a third of the screen */
+@media (min-width: 768px) { .beasts.is-calm .beast.is-open .beast-name { font-size: clamp(20px, 2.9vw, 58px); } }

@@ -23,6 +23,7 @@ import {
 import { getDictionary } from "../lib/dictionary.functions";
 import { LanguageScreen } from "../components/frame/LanguageScreen";
 import { ScrollTrigger } from "../lib/gsap";
+import landingCss from "../lib/beast/landing.css?url";
 import languageCss from "../lib/beast/languages.css?url";
 import appCss from "../styles.css?url";
 import { HeaderSlim } from "../components/frame/HeaderSlim";
@@ -88,6 +89,7 @@ export const Route = createRootRouteWithContext<{
         ...EYE_PHOTO_URLS.map((href) => ({ rel: "preload", as: "image", href })),
         { rel: "stylesheet", href: appCss },
         { rel: "stylesheet", href: languageCss },
+        { rel: "stylesheet", href: landingCss },
         { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       ],
     };

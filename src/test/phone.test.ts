@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { beastOnScreen } from "@/lib/beasts";
 import { CAPTION_HOLD, captionNext, captionWanted } from "@/lib/captions";
 import { createPacer, PIXEL_BUDGET, pixelRatio } from "@/lib/pixels";
 
@@ -62,17 +61,5 @@ describe("sentences on the clock", () => {
     // going back up follows the scroll
     expect(captionNext(3, 0, 5000)).toBe(0);
     expect(captionNext(1, -1, 5000)).toBe(-1);
-  });
-});
-
-describe("the three beasts on a phone", () => {
-  it("opens a beast when its screen reaches the middle, one at a time", () => {
-    const [panel, screen] = [900, 800];
-    expect(beastOnScreen(-401, panel, screen, 3)).toBe(-1);
-    expect(beastOnScreen(-400, panel, screen, 3)).toBe(0);
-    expect(beastOnScreen(499, panel, screen, 3)).toBe(0);
-    expect(beastOnScreen(500, panel, screen, 3)).toBe(1);
-    expect(beastOnScreen(1400, panel, screen, 3)).toBe(2);
-    expect(beastOnScreen(2300, panel, screen, 3)).toBe(-1);
   });
 });

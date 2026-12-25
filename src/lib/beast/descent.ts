@@ -1,23 +1,34 @@
 // descent.ts: the fall inside the eye. One single shot, looking up from the bottom of a city made of candles.
 // Tired: nights go by and the windows go out. Greedy: every window comes loose and rains down as gold.
 // Scared: the towers were candles, and they crash. It waits: everything freezes in the dark, and only its heart lights it.
-// Then it strikes: three claws, gold, ember and volt, that become the three beasts of the next section.
+// Then it strikes: three claws, gold, ember and volt. They lie down, each one reaches a closed eye of the next section, and becomes it.
 // Raw WebGL2, no dependency. The same boxes play every part: windows, ingots, shards, sparks.
+// The sentences are real text, laid over the picture by this file: always as sharp as the screen, whatever the picture does.
 
-export type DescentMoment = { line: number } | { beat: true } | { thunder: number } | { strike: true };
+export type DescentMoment = { line: number } | { beat: number } | { thunder: number } | { strike: true };
+/** One closed eye, in pixels from the top left corner of the stage: the middle of its slit, its half width, its slope in radians, and the column in which it shows. */
+export type Nest = { x: number; y: number; half: number; tilt: number; left: number; right: number; away?: boolean };
 export type DescentOptions = {
   /** The five sentences, in the language of the visitor. */
   lines: string[];
   /** An element that carries the style of the sentences (font, size, weight, spacing). It can be the hidden text itself. */
   style: HTMLElement;
-  /** Called on the exact frame where something happens, for the sound. `thunder` is a pan from -1 to 1. */
+  /** An empty element that covers the canvas, just above it. The sentences are written in it. Without it the module adds its own. */
+  words?: HTMLElement | null;
+  /** Where the three claws land. See landing.ts. */
+  nests?: () => Nest[] | null;
+  /** Called on the exact frame where something happens, for the sound. `thunder` is a pan from -1 to 1, `beat` goes from 0 to 1 as the strike comes closer. */
   on?: (moment: DescentMoment) => void;
   /** Client pixels and time of the last move. Without it the module listens by itself. */
   pointer?: { x: number; y: number; at: number };
   tilt?: () => { x: number; y: number } | null;
 };
-/** Where each sentence starts, as a fraction of the scene. The last value is the end. */
-export const DESCENT_MARKS = [0, 0.21, 0.42, 0.63, 0.83, 1];
+/** Where each sentence starts, as a fraction of the scene. The last value is the end: the three claws have become three eyes. */
+export const DESCENT_MARKS = [0, 0.19, 0.38, 0.57, 0.75, 1];
+/** Seconds between two claws. The same as in the sound. */
+const CLAWS = 0.105;
+/** How far each eye is open when its claw reaches it, before it closes. */
+export const WAKE = 0.14;
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -106,7 +117,7 @@ void main(){
   float fog=1.-exp(-max(d-2.,0.)/mix(mix(30.,24.,S(.8,1.2,uAct)),mix(22.,13.,uCold),S(1.8,2.2,uAct)));
   vec3 fc=mix(mix(vec3(.0035,.006,.014),vec3(.060,.034,.010),S(.8,1.2,uAct)),vec3(.034,.0020,.0011)*(1.+uFlash*2.2),S(1.8,2.2,uAct))*(1.-.97*uCold);
   c=mix(c,fc,fog*(1.-.55*clamp(vM.x*(1.-vM.z),0.,1.)));
-  o=vec4(enc(c*S(.35,1.1,d)), S(6.9,6.1,vP.z)*S(.5,1.,vFree));                                                 // alpha: is this in front of the sentence?
+  o=vec4(enc(c*S(.35,1.1,d)), 1.);
 }`;
 
 const FULL_V = `#version 300 es
@@ -138,35 +149,35 @@ vec3 g(vec2 p){ vec3 c=dec(texture(uTex,p).rgb); return uCut>0.?c*S(uCut,uCut*2.
 void main(){ vec3 c=g(uv)*.227; c+=(g(uv+uStep*1.385)+g(uv-uStep*1.385))*.316; c+=(g(uv+uStep*3.231)+g(uv-uStep*3.231))*.0703; o=vec4(enc(c),1.); }`;
 
 const FINAL_F = HEAD + `
-in vec2 uv; uniform sampler2D uScene, uB1, uB2, uText, uPrev; uniform vec2 uRes, uTextHalf, uPrevHalf; uniform float uTime, uOpen, uStrike, uSettle, uEnd, uIn, uWide; out vec4 o;
+in vec2 uv; uniform sampler2D uScene, uB1, uB2; uniform vec2 uRes, uHalf, uShake; uniform float uTime, uWord, uStrike, uSettle, uIn, uGap; uniform vec4 uNest[3]; uniform vec2 uCol[3]; out vec4 o;
 const vec3 CLAW[3]=vec3[3](vec3(1.,.66,.20), vec3(1.,.27,.10), vec3(.28,.52,1.));
 vec3 film(vec3 x){ x=max(x,0.); return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
-float letters(sampler2D t, vec2 q, vec2 h){ vec2 p=q/h; return max(abs(p.x),abs(p.y))>1.?0.:texture(t,p*vec2(.5,-.5)+.5).r; }
 void main(){
-  float A=uRes.x/uRes.y; vec2 q=(uv*2.-1.)*vec2(A,1.), off=vec2(0.); vec3 claw=vec3(0.); float cut=0.;
-  if(uCold>0. && uStrike<0.){ float r=length(q), w=(r-uBeat*1.55)/.16; off-=q/max(r,.01)*exp(-w*w)*exp(-uBeat*2.)*.022*uCold; }                   // a heartbeat bends the picture
+  float A=uRes.x/uRes.y, light=0.; vec2 q=(uv*2.-1.)*vec2(A,1.)+uShake, off=vec2(0.); vec3 claw=vec3(0.);
+  if(uCold>0. && uStrike<0.){ float r=length(q), w=(r-uBeat*1.55)/.16; off-=q/max(r,.01)*exp(-w*w)*exp(-uBeat*2.)*.030*uCold; }                   // a heartbeat bends the picture
   if(uStrike>=0.){                                                                              // three claws. The picture is cut and slides along the wounds
-    float m=S(0.,1.,uSettle), wide=uWide;
-    for(int i=0;i<3;i++){ float k=float(i)-1., t=max(uStrike-.065*float(i),0.), an=mix(1.08,-.055,m); vec2 dir=vec2(cos(an),sin(an)), nr=vec2(-dir.y,dir.x), ce=mix(vec2(k*.40*min(A,1.25),-k*.03), vec2(wide*k*A*.6667,mix(k*.0,.075,wide)), m);
-      vec2 p=q-ce; float x=dot(p,dir), y=dot(p,nr)-mix(.10,.030*(1.+wide),m)*(1.-x*x*mix(.35,2.4,m)), len=mix(1.42-.16*abs(k)+.10*k,mix(A*.62,.30*A,wide),m), drawn=S(0.,.11,t), head=mix(len,-len,drawn);
-      float body=pow(max(1.-x*x/(len*len),0.),.75)*S(head-.02,head+.25,x), open=(.060*exp(-t*2.3)+.0055)*mix(1.,.62,m), wdt=open*body;
-      float dd=abs(y), core=S(wdt+.004,wdt*.35,dd)*step(.0005,wdt), glow=body*(exp(-dd*30.)*.55+exp(-dd*7.)*.20)*(exp(-t*1.7)*2.2+.55);
-      float keep=i==0?1.:1.-m*(1.-wide); claw+=keep*(CLAW[i]*(glow+core*1.6)+vec3(1.,.95,.86)*core*(3.2*exp(-t*1.4)+.55)); cut=max(cut,core*keep);
-      off+=(dir*sign(y)*.085+nr*sign(y)*.03)*exp(-dd*2.2)*body*exp(-t*4.2)*(1.-m); } }
-  vec2 s=uv+off/vec2(A,1.)*.5; float ab=.0011+.005*uFlash+(uStrike>=0.?.016*exp(-uStrike*4.):0.); vec2 e=(uv-.5)*ab*length(q);
+    for(int i=0;i<3;i++){
+      float k=float(i)-1., t=max(uStrike-${CLAWS}*float(i),0.), m=S(.09*float(i),.82+.09*float(i),uSettle); vec4 N=uNest[i];                     // m: how far it has lain down
+      float an=mix(1.08,N.w,m), len=mix(1.42-.16*abs(k)+.10*k,N.z,m); vec2 dir=vec2(cos(an),sin(an)), nr=vec2(-dir.y,dir.x), p=q-mix(vec2(k*.40*min(A,1.25),-k*.03),N.xy,m);
+      float x=dot(p,dir), y=dot(p,nr), xx=x/len, kk=max(1.-xx*xx,0.), gap=uGap*S(.50,1.,m), up=.56*pow(kk,.78)*(1.-.16*xx), dn=.35*pow(kk,1.15)*(1.+.10*xx);
+      float bend=mix(.10*(1.-x*x*.35), N.z*(-.10*pow(kk,1.1)*(1.-gap)+gap*.5*(up-dn)), m), dd=abs(y-bend), sd=sign(y-bend);                       // from the arc of a blow to the very line of a closed lid
+      float drawn=S(0.,.11,t), head=mix(len,-len,drawn), body=pow(kk,.75)*S(head-.02,head+.25,x)*mix(1.,S(len+.02,len-.25,x),m);
+      float cutw=(.060*exp(-t*2.3)+.0055)*body, wdt=mix(cutw, max(N.z*gap*.5*(up+dn),cutw*.5), S(.45,1.,m));
+      float core=mix(S(wdt+.004,wdt*.35,dd), S(wdt+.0035,wdt-.0015,dd), m)*step(.0004,wdt), glow=body*(exp(-dd*30.)*.55+exp(-dd*7.)*.20)*(exp(-t*1.7)*2.2+.55);
+      vec2 col=uCol[i], e=vec2(xx,y/N.z)-vec2(0.,.03); float shade=clamp((q.x-col.x)/(.22*(col.y-col.x)),0.,1.)*clamp((col.y-q.x)/(.22*(col.y-col.x)),0.,1.); shade=mix(1.,shade*shade,m);
+      vec3 hot=CLAW[i]*(glow+core*1.6)+vec3(1.,.95,.86)*core*(3.2*exp(-t*1.4)+.55);
+      float r=length(e), a=atan(e.y,abs(e.x)), fib=n2(vec2(a*34.+float(i)*7.,r*4.))*.55+n2(vec2(a*88.+3.,r*9.))*.45;                                // the light of the claw goes into the eye: fibres, a black slit
+      vec3 deep=CLAW[i]*CLAW[i]*CLAW[i]*.42, iris=mix(deep*.35,mix(CLAW[i],CLAW[i]*CLAW[i],.6)*.62,S(.34,.72,fib)); iris=mix(iris,mix(CLAW[i],vec3(1.,.93,.82),.55)*(.25+1.1*fib),.85*exp(-abs(e.x)*13.));
+      iris=(iris*mix(1.,.16,S(.12,.74,r))*S(.018,.032,abs(e.x))*core+CLAW[i]*glow*mix(.55,.20,S(.7,1.,m)));
+      claw+=mix(hot,iris,S(.62,1.,m))*shade; light+=(i==2?.46:.07)*exp(-max(t-.05,0.)*17.)*S(0.,.05,t);
+      off+=(dir*sd*.085+nr*sd*.03)*exp(-dd*2.2)*body*exp(-t*4.2)*(1.-m); } }
+  vec2 s=uv+uShake/vec2(A,1.)*.5+off/vec2(A,1.)*.5; float ab=.0011+.005*uFlash+(uStrike>=0.?.016*exp(-uStrike*4.):0.); vec2 e=(uv-.5)*ab*length(q);
   vec4 sc=texture(uScene,s); vec3 c=dec(vec3(texture(uScene,s+e).r,sc.g,texture(uScene,s-e).b));
   c+=(dec(texture(uB1,s).rgb)*.55+dec(texture(uB2,s).rgb)*.75)*(1.-.42*S(1.9,2.2,uAct));
-  // the sentence: sharp, inside the scene, with things passing in front of it
-  vec2 tq=q+off; float lens=0., tx=0.;
-  if(uOpen>0.){ vec2 p=tq/(uTextHalf*vec2(1.12,1.25)); lens=S(0.,.05,uOpen*1.32-abs(p.y)/sqrt(max(1.-p.x*p.x*.72,.02))); tx=letters(uText,tq,uTextHalf)*lens; }
-  if(uOpen<0.) tx=letters(uPrev,tq,uPrevHalf);
-  tx*=1.-S(.10,.55,uSettle);
-  vec2 g=q/(uTextHalf+vec2(.34,.30)); float veil=exp(-dot(g,g)*1.25); c*=1.-min(.62+.25*uFlash,.85)*veil*(uOpen!=0.?1.:.0)*(1.-S(0.,.3,uSettle)); 
-  vec3 ink=vec3(.905,.815,.665); ink=mix(ink,vec3(1.,.70,.30)*1.1,.38*S(.85,1.1,uAct)*S(2.1,1.8,uAct)*S(.30,.0,abs(fract(tq.x*.35-uClock*.16)-.5))); ink+=uFlash*vec3(.5,.22,.16)*S(1.8,2.1,uAct); ink*=1.+uCold*(.75*exp(-uBeat*2.4)-.28);
-  c=mix(c,ink,tx*(1.-sc.a*S(.0,.3,2.6-uAct))*(1.-cut));
-  c+=claw; if(uStrike>=0.) c+=vec3(1.,.86,.66)*.42*exp(-max(uStrike-.10,0.)*13.)*S(.05,.11,uStrike);
+  vec2 g=q/(uHalf+vec2(.34,.30)); c*=1.-min(.64+.25*uFlash,.87)*exp(-dot(g,g)*1.25)*uWord;                                                          // the picture steps back behind the sentence
+  c*=1.-.75*S(.30,1.,uSettle); c+=claw; if(uStrike>=0.) c+=vec3(1.,.86,.66)*light;
   float vig=1.-.42*dot(uv-.5,uv-.5)*1.6; c*=vig*.92; float mc=max(c.r,max(c.g,c.b))+1e-5; c=mix(film(c), mix(c/mc,vec3(1.,.96,.88),S(2.2,11.,mc)*.85)*film(vec3(mc)).r, .90); c=pow(c,vec3(1./2.2)); c+=(hash(gl_FragCoord.xy+fract(uTime)*91.)-.5)*.022;
-  o=vec4(mix(vec3(.0196,.0157,.0118),c,uIn*(1.-uEnd)),1.);
+  o=vec4(mix(vec3(.0196,.0157,.0118),c,uIn),1.);
 }`;
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(Math.max(v, a), b), smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -183,21 +194,36 @@ function bevelBox() {
   return { v: new Float32Array(v), id: new Uint16Array(id) };
 }
 
-/** The style of the sentences, ready for a canvas. Safari ignores the width of a typeface there, so wide faces get a fixed copy. */
-async function faceOf(el: HTMLElement, text: string) {
-  const cs = getComputedStyle(el), wide = cs.fontStretch !== "100%", first = cs.fontFamily.split(",")[0].replace(/["']/g, "").trim(); let family = cs.fontFamily, found = 0;
-  if (wide) for (const sheet of Array.from(document.styleSheets)) {
-    let rules: CSSRule[]; try { rules = Array.from(sheet.cssRules); } catch { continue; }
-    for (const r of rules) {
-      if (!(r instanceof CSSFontFaceRule)) continue; const get = (k: string) => r.style.getPropertyValue(k), range = get("unicode-range");
-      if (get("font-family").replace(/["']/g, "").trim() !== first || /italic|oblique/.test(get("font-style"))) continue;
-      if (range && ![...text].some((c) => range.split(",").some((t) => { const m = /U\+([0-9a-f]*)(\?*)(?:-([0-9a-f]+))?/i.exec(t), n = c.codePointAt(0)!; return !!m && n >= parseInt(m[1] + m[2].replace(/\?/g, "0"), 16) && n <= parseInt(m[3] ?? m[1] + m[2].replace(/\?/g, "f"), 16); }))) continue;
-      const src = get("src").replace(/url\(\s*["']?([^"')]+)["']?\s*\)/g, (_, u: string) => `url("${new URL(u, sheet.href ?? document.baseURI).href}")`);
-      try { const f = new FontFace("Beast Statement", src, { weight: cs.fontWeight, stretch: cs.fontStretch, ...(range ? { unicodeRange: range } : {}) }); await f.load(); document.fonts.add(f); found++; } catch { /* the site's face will do */ }
-    }
-  }
-  if (found) family = `"Beast Statement", ${family}`;
-  const font = (px: number) => `${cs.fontWeight} ${wide ? "expanded " : ""}${px}px ${family}`; await document.fonts.load(font(60), text).catch(() => []); return font;
+type Piece = { x: number; y: number; clip: string };
+/** The sentences: four sheets of real text, one for each side of the three wounds. Before the strike only the first one shows. */
+function createWords(host: HTMLElement, like: HTMLElement) {
+  host.setAttribute("aria-hidden", "true"); host.textContent = ""; Object.assign(host.style, { position: "absolute", inset: "0", overflow: "hidden", pointerEvents: "none", contain: "strict", visibility: "hidden" });
+  const sheets = [0, 1, 2, 3].map(() => {
+    const s = document.createElement("div"), p = document.createElement("p"); s.append(p); host.append(s);
+    Object.assign(s.style, { position: "absolute", inset: "0", display: "grid", placeItems: "center", visibility: "hidden" }); Object.assign(p.style, { margin: "0", textAlign: "center" }); p.style.setProperty("text-wrap", "balance"); return { s, p };
+  });
+  let text = "", ink = "", from = -1, shown = 0;
+  const half = { x: 0.5, y: 0.1 };
+  const fit = () => { // the style of the page, a little smaller only if one word is wider than the screen
+    const c = getComputedStyle(like), W = host.clientWidth, H = host.clientHeight, room = W - 2 * Math.max(16, W * 0.04), px = parseFloat(c.fontSize), lh = (parseFloat(c.lineHeight) || px * 1.05) / px, sp = (parseFloat(c.letterSpacing) || 0) / px; if (!W || !H) return;
+    for (const { p } of sheets) { for (const k of ["fontFamily", "fontWeight", "fontStretch", "fontStyle", "textTransform", "fontFeatureSettings"] as const) p.style[k] = c[k]; Object.assign(p.style, { fontSize: `${px}px`, lineHeight: `${lh}`, letterSpacing: `${sp}em`, maxWidth: `${room}px` }); }
+    const wide = sheets[0].p.scrollWidth; if (wide > room + 1) for (const { p } of sheets) p.style.fontSize = `${(px * room) / wide}px`;
+    const r = document.createRange(); r.selectNodeContents(sheets[0].p); const was = host.style.transform; host.style.transform = "none"; const b = r.getBoundingClientRect(); host.style.transform = was; if (b.width) { half.x = b.width / H; half.y = b.height / H; }
+  };
+  return {
+    half, fit,
+    /** The colour goes from 0 to 255 or more, `lid` opens the sentence like an eye (1: open), `pieces` cuts it. */
+    show(next: string, colour: number[], alpha: number, lid: number, pieces: Piece[] | null, move: string) {
+      if (next !== text) { text = next; for (const { p } of sheets) p.textContent = next; fit(); }
+      const rgb = `rgb(${colour.map((v) => Math.round(clamp(v, 0, 255))).join(" ")})`; if (rgb !== ink) { ink = rgb; host.style.color = rgb; }
+      host.style.visibility = alpha > 0.004 ? "visible" : "hidden"; host.style.opacity = alpha.toFixed(3); if (host.style.transform !== move) host.style.transform = move;
+      const n = pieces ? 4 : 1; if (n !== shown) { shown = n; sheets.forEach(({ s }, i) => { s.style.visibility = i < n ? "inherit" : "hidden"; }); }
+      if (pieces) { from = -1; pieces.forEach((c, i) => { sheets[i].s.style.clipPath = c.clip; sheets[i].s.style.transform = `translate3d(${c.x.toFixed(1)}px,${c.y.toFixed(1)}px,0)`; }); }
+      else if (lid !== from) { from = lid; const { s } = sheets[0], H = host.clientHeight, W = host.clientWidth; s.style.transform = "none"; s.style.clipPath = lid >= 1 ? "none" : `ellipse(${(half.x * H * 0.5 * 1.32 + W * 0.02).toFixed(1)}px ${(half.y * H * 0.5 * 1.65 * lid).toFixed(1)}px at 50% 50%)`; }
+    },
+    hide() { if (host.style.visibility !== "hidden") host.style.visibility = "hidden"; },
+    clear() { host.textContent = ""; host.removeAttribute("style"); },
+  };
 }
 
 export function createDescent(canvas: HTMLCanvasElement, o: DescentOptions) {
@@ -206,7 +232,7 @@ export function createDescent(canvas: HTMLCanvasElement, o: DescentOptions) {
   const small = Math.min(innerWidth, innerHeight) < 600, LIGHTS = small ? 1100 : 2300, TOWERS = small ? 44 : 56, on = o.on ?? (() => {});
   const make = (vs: string, fs: string) => { const p = gl.createProgram()!; for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) { const h = gl.createShader(t)!; gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(h) ?? "shader"); gl.attachShader(p, h); } gl.linkProgram(p); const u: Record<string, WebGLUniformLocation> = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i)!.name; u[n] = gl.getUniformLocation(p, n)!; } return { p, u }; };
   type Prog = ReturnType<typeof make>; type Target = { f: WebGLFramebuffer; t: WebGLTexture; w: number; h: number };
-  let scene!: Prog, sky!: Prog, blur!: Prog, final!: Prog, lights!: WebGLVertexArrayObject, towers!: WebGLVertexArrayObject, empty!: WebGLVertexArrayObject, count = 0, ms!: WebGLFramebuffer, msC!: WebGLRenderbuffer, msD!: WebGLRenderbuffer, sc!: Target, b1!: Target, b1x!: Target, b2!: Target, b2x!: Target, texts: { t: WebGLTexture; hw: number; hh: number }[] = [];
+  let scene!: Prog, sky!: Prog, blur!: Prog, final!: Prog, lights!: WebGLVertexArrayObject, towers!: WebGLVertexArrayObject, empty!: WebGLVertexArrayObject, count = 0, ms!: WebGLFramebuffer, msC!: WebGLRenderbuffer, msD!: WebGLRenderbuffer, sc!: Target, b1!: Target, b1x!: Target, b2!: Target, b2x!: Target;
 
   function city() { // slots for the windows: on the walls that face the middle of the well
     const r = rng(11), T: number[] = [], slots: number[][] = [], cells: [number, number][] = [];
@@ -226,40 +252,51 @@ export function createDescent(canvas: HTMLCanvasElement, o: DescentOptions) {
     gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, box.v, gl.STATIC_DRAW);
     const vao = (data: Float32Array) => { const a = gl.createVertexArray()!; gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, vb); for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 36, i * 12); } gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, box.id, gl.STATIC_DRAW); const d = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, d); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); [[3, 4, 0], [4, 4, 16], [5, 2, 32]].forEach(([l, n, at]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 40, at); gl.vertexAttribDivisor(l, 1); }); return a; };
     lights = vao(L); towers = vao(T); gl.bindVertexArray(null); ms = gl.createFramebuffer()!; msC = gl.createRenderbuffer()!; msD = gl.createRenderbuffer()!;
-    const target = (): Target => ({ f: gl.createFramebuffer()!, t: gl.createTexture()!, w: 0, h: 0 }); [sc, b1, b1x, b2, b2x] = [target(), target(), target(), target(), target()]; texts = [];
+    const target = (): Target => ({ f: gl.createFramebuffer()!, t: gl.createTexture()!, w: 0, h: 0 }); [sc, b1, b1x, b2, b2x] = [target(), target(), target(), target(), target()];
   }
 
-  let W = 0, H = 0, dpr = 1, scale = 1, quality = 1, sharp = 1, slow = 0, few = 1, fontOf: ((px: number) => string) | null = null, dead = false, visible = false, raf = 0, last = 0;
+  let kept: { quality: number; few: number; sharp: number; pace: number } | null = null, pace = 0.016, locked = false;
+  let W = 0, H = 0, dpr = 1, scale = 1, quality = 1, sharp = 1, slow = 0, few = 1, dead = false, nests: number[][] = [], fresh = false, jump = true, left = -1e9, visible = false, raf = 0, last = 0;
   let want = 0, act = 0, clock = 0, fall = 0, speed = 0, beatAt = -9, strikeAt = -1, flashAt = -9, nextFlash = 0, line = -1, openAt = 0, closing = false, lamp = { x: 0, y: 0 }, view = { x: 0, y: 0 };
+  const host = o.words ?? (canvas.insertAdjacentElement("afterend", document.createElement("div")) as HTMLElement), words = createWords(host, o.style), SNAP = 0.27;                                      // SNAP: the third claw has landed, the roar bursts
   const own = { x: innerWidth / 2, y: innerHeight / 2, at: -1e9 }, ptr = o.pointer ?? own, samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES) as number);
   const shape = (t: Target, w: number, h: number) => { t.w = Math.max(2, Math.round(w)); t.h = Math.max(2, Math.round(h)); gl.bindTexture(gl.TEXTURE_2D, t.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, t.w, t.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.bindFramebuffer(gl.FRAMEBUFFER, t.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t.t, 0); };
   function size() {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; const changed = w !== W || h !== H; W = w; H = h;
-    dpr = Math.max(1, Math.min(devicePixelRatio || 1, 3, Math.sqrt(4.6e6 / (w * h))) * sharp); canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);        // the sentence is drawn at full sharpness
+    dpr = Math.max(1, Math.min(devicePixelRatio || 1, 3, Math.sqrt(4.6e6 / (w * h))) * sharp); canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);        // for the three claws, which are thin
     scale = Math.min(Math.max(dpr, 1), Math.sqrt((small ? 1.05e6 : 2.1e6) / (w * h))) * quality; const sw = Math.round(w * scale), sh = Math.round(h * scale);              // the scene has its own budget
     shape(sc, sw, sh); shape(b1, sw / 3, sh / 3); shape(b1x, sw / 3, sh / 3); shape(b2, sw / 10, sh / 10); shape(b2x, sw / 10, sh / 10);
     gl.bindRenderbuffer(gl.RENDERBUFFER, msC); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.RGBA8, sc.w, sc.h); gl.bindRenderbuffer(gl.RENDERBUFFER, msD); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.DEPTH_COMPONENT24, sc.w, sc.h);
     gl.bindFramebuffer(gl.FRAMEBUFFER, ms); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, msC); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, msD); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    if (changed || !texts.length || sharp < 1) write();
+    if (changed) { words.fit(); land(); }
   }
-  function write() { // the five sentences, each in its own texture, in the style of the page
-    if (!fontOf || !W) return; const cs = getComputedStyle(o.style), px = parseFloat(cs.fontSize) * dpr, lh = (parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.05) * dpr, sp = parseFloat(cs.letterSpacing) || 0, room = (W - 2 * Math.max(16, W * 0.04)) * dpr;
-    texts.forEach((t) => gl.deleteTexture(t.t)); texts = o.lines.map((text) => {
-      const c = document.createElement("canvas"), x = c.getContext("2d")!, set = () => { x.font = fontOf!(px); if ("letterSpacing" in x) x.letterSpacing = `${sp * dpr}px`; x.textAlign = "center"; x.textBaseline = "alphabetic"; x.fillStyle = "#fff"; }; set();
-      const cjk = /[\u3040-\u30ff\u4e00-\u9fff]/.test(text), words = cjk ? [...text] : text.split(" "), glue = cjk ? "" : " ", wide = (s: string) => x.measureText(s).width;
-      const rows: string[] = []; const total = wide(text), n = Math.max(1, Math.ceil(total / room)); let row = ""; for (const w of words) { const next = row ? row + glue + w : w; if (row && rows.length < n - 1 && wide(next) > Math.min(room, (total / n) * 1.12)) { rows.push(row); row = w; } else row = next; } rows.push(row);
-      const fit = Math.min(1, room / Math.max(...rows.map(wide))); c.width = Math.ceil(Math.max(...rows.map(wide)) * fit + px * 0.4); c.height = Math.ceil(rows.length * lh * fit + px * 0.5); set(); x.font = fontOf!(px * fit);
-      rows.forEach((s, i) => x.fillText(s, c.width / 2, c.height / 2 + (i - (rows.length - 1) / 2) * lh * fit + px * fit * 0.35));
-      const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, c); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-      return { t, hw: c.width / canvas.height, hh: c.height / canvas.height };
+  /** Where the claws land, in the units of the scene: half the height of the picture is 1, up is positive. */
+  function land() {
+    const A = W / H, h = H / 2, list = o.nests?.() ?? null;
+    nests = list?.length === 3 ? list.map((n) => [(n.x - W / 2) / h, (h - n.y) / h, n.half / h, n.tilt, (n.left - W / 2) / h, (n.right - W / 2) / h, n.away ? 1 : 0])
+      : [-1, 0, 1].map((k) => (A > 1 ? [k * A * 0.6667, 0.16, 0.36 * A, 0.087, (k - 0.5) * A * 0.6667, (k + 0.5) * A * 0.6667, 0] : [0, 0.16 - 0.52 * (k + 1), A * 1.5, 0.087, -A, A, k < 0 ? 0 : 1]));
+  }
+  const settling = () => clamp((act - 4.34) / 0.48), leaving = (n: number[]) => (n[6] ? 2.4 * smooth(4.62, 4.92, act) : 0);
+  /** The sentence cut by the three wounds: four pieces that slide along them, then snap back around the light. */
+  function pieces(since: number, settle: number): Piece[] {
+    const A = W / H, h = H / 2, mix = (a: number, b: number, k: number) => a + (b - a) * k, slid = (u: number) => (u <= 0 ? 0 : since < SNAP ? 0.050 * (1 - Math.exp(-u * 16)) + 0.12 * u : 0.050 * Math.exp(-(since - SNAP) * 7));
+    const cuts = [0, 1, 2].map((i) => {
+      const k = i - 1, u = since - CLAWS * i - 0.03, m = smooth(0.09 * i, 0.82 + 0.09 * i, settle), n = nests[i], an = mix(1.08, n[3], m), c = Math.cos(an), d = Math.sin(an), cx = mix(k * 0.40 * Math.min(A, 1.25), n[0], m), cy = mix(-k * 0.03, n[1], m), gap = u <= 0 ? -0.6 : (0.060 * Math.exp(-(u + 0.03) * 2.3) + 0.0055) * h * 0.9 + 0.5;
+      const line = Array.from({ length: 9 }, (_, j) => { const x = 2.2 - j * 0.55, y = 0.10 * (1 - x * x * 0.35) * (1 - m); return [W / 2 + (cx + c * x - d * y) * h, h - (cy + d * x + c * y) * h]; });
+      return { line, gap, c, d, by: slid(u) * h };
     });
+    const edge = (i: number, side: number) => cuts[i].line.map(([x, y]) => `${(x + cuts[i].d * cuts[i].gap * side).toFixed(1)}px ${(y + cuts[i].c * cuts[i].gap * side).toFixed(1)}px`);
+    return [0, 1, 2, 3].map((s) => ({
+      x: cuts.reduce((v, q, i) => v + (s > i ? 1 : -1) * q.by * (q.c + q.d * 0.35), 0), y: cuts.reduce((v, q, i) => v + (s > i ? 1 : -1) * q.by * (-q.d + q.c * 0.35), 0),
+      clip: `polygon(${[...(s ? edge(s - 1, 1) : [`-400px -400px`, `-400px ${H + 400}px`]), ...(s < 3 ? edge(s, -1).reverse() : [`${W + 400}px ${H + 400}px`, `${W + 400}px -400px`])].join(",")})`,
+    }));
   }
 
   const bind = (p: Prog, unit: number, name: string, t: WebGLTexture) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(p.u[name], unit); };
   function draw(now: number) {
-    if (!W || !texts.length) return; const A = W / H, cold = smooth(2.86, 3.08, act), since = strikeAt < 0 ? -1 : (now - strikeAt) / 1000, blast = since < 0.1 ? 0 : 1 - Math.exp(-(since - 0.1) * 2.1), t = now / 1000;
+    if (!W) return; const A = W / H, cold = smooth(2.86, 3.08, act), since = strikeAt < 0 ? -1 : (now - strikeAt) / 1000, blast = since < 0.2 ? 0 : 1 - Math.exp(-(since - 0.2) * 2.1), t = now / 1000, roar = since < 0 ? 0 : smooth(0.20, 0.34, since) * Math.exp(-Math.max(since - 0.95, 0) * 1.7);
     const flash = clamp(Math.exp(-(now - flashAt) / 150) + 0.55 * Math.exp(-Math.abs(now - flashAt - 190) / 60)) * smooth(1.95, 2.1, act) * (1 - cold), beat = (now - beatAt) / 1000;
-    const far = clamp(-act), fov = (A < 1 ? 1.06 : 1.22) * (1 + 1.7 * far * far), fx = fov / A, fy = fov, quake = smooth(1.9, 2.2, act) * (1 - cold) * (0.004 + 0.022 * flash) + (since >= 0 ? 0.05 * Math.exp(-since * 5) : 0), shx = Math.sin(t * 61) * quake + Math.sin(t * 37) * quake * 0.6, shy = Math.sin(t * 53 + 2) * quake + Math.sin(t * 29) * quake * 0.6;
+    const far = clamp(-act), fov = (A < 1 ? 1.06 : 1.22) * (1 + 1.7 * far * far), fx = fov / A, fy = fov, quake = smooth(1.9, 2.2, act) * (1 - cold) * (0.004 + 0.022 * flash) + (since >= 0 ? [0.022, 0.022, 0.05].reduce((v, a, i) => { const u = since - CLAWS * i; return u > 0 ? v + a * Math.exp(-u * 6) : v; }, 0.013 * roar) : 0), shx = Math.sin(t * 61) * quake + Math.sin(t * 37) * quake * 0.6, shy = Math.sin(t * 53 + 2) * quake + Math.sin(t * 29) * quake * 0.6;
     const asp = [clamp(A * 0.72, 0.56, 1.22), clamp(0.86 / A ** 0.2, 0.8, 1.05)], ax = view.x * 0.10, ay = view.y * 0.08, V = [Math.cos(ax), Math.sin(ax) * Math.sin(ay), -Math.sin(ax) * Math.cos(ay), 0, Math.cos(ay), Math.sin(ay), Math.sin(ax), -Math.cos(ax) * Math.sin(ay), Math.cos(ax) * Math.cos(ay)];
     const common = (p: Prog) => { gl.useProgram(p.p); const f = (n: string, v: number) => p.u[n] && gl.uniform1f(p.u[n], v); f("uAct", act); f("uClock", clock); f("uBeat", beat); f("uFlash", flash); f("uCold", cold); f("uBlast", blast); if (p.u.uAsp) gl.uniform2f(p.u.uAsp, asp[0], asp[1]); if (p.u.uCam) gl.uniform4f(p.u.uCam, fx, fy, shx, shy); return f; };
     gl.bindFramebuffer(gl.FRAMEBUFFER, ms); gl.viewport(0, 0, sc.w, sc.h); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -271,40 +308,57 @@ export function createDescent(canvas: HTMLCanvasElement, o: DescentOptions) {
     gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(empty); gl.useProgram(blur.p);
     const pass = (from: Target, to: Target, x: number, y: number, cut = 0) => { gl.bindFramebuffer(gl.FRAMEBUFFER, to.f); gl.viewport(0, 0, to.w, to.h); bind(blur, 0, "uTex", from.t); gl.uniform2f(blur.u.uStep, x / from.w, y / from.h); gl.uniform1f(blur.u.uCut, cut); gl.drawArrays(gl.TRIANGLES, 0, 3); };
     pass(sc, b1x, 2, 0, 0.55); pass(b1x, b1, 0, 1.2); pass(b1, b1x, 1.6, 0); pass(b1x, b1, 0, 1.6); pass(b1, b2x, 2.4, 0); pass(b2x, b2, 0, 1.3); pass(b2, b2x, 1.7, 0); pass(b2x, b2, 0, 1.7);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); const g = common(final), i = clamp(line, 0, 4), torn = since >= 0 && since < 0.13 && line === 4, shown = texts[i], prev = texts[3];
-    bind(final, 0, "uScene", sc.t); bind(final, 1, "uB1", b1.t); bind(final, 2, "uB2", b2.t); bind(final, 3, "uText", shown.t); bind(final, 4, "uPrev", prev.t); gl.uniform2f(final.u.uRes, canvas.width, canvas.height); gl.uniform2f(final.u.uTextHalf, shown.hw, shown.hh); gl.uniform2f(final.u.uPrevHalf, prev.hw, prev.hh);
-    const dt = (now - openAt) / 1000, open = line === 4 ? 1 : closing ? 1 - clamp(dt / 0.2) : smooth(0, 1, clamp((dt - 0.05) / 0.42));
-    g("uTime", t); g("uOpen", line < 0 ? 0 : torn ? -1 : Math.max(open, 0.0001)); g("uStrike", since); g("uSettle", smooth(4.42, 4.92, act)); g("uIn", smooth(-1, -0.8, act)); g("uEnd", 0); g("uWide", A > 1 ? 1 : 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); const g = common(final), settle = settling(), quiver = [(Math.sin(t * 47) * 0.6 + Math.sin(t * 83 + 1) * 0.4) * 0.0062 * roar, (Math.sin(t * 59 + 2) * 0.6 + Math.sin(t * 71) * 0.4) * 0.0050 * roar];   // the whole picture trembles while it roars
+    // the sentence
+    let word = 0; const dt = (now - openAt) / 1000;
+    if (line < 0 || want < -0.25) words.hide(); else {                                             // back out of the eye in one go: no sentence stays over it
+      const cut = line === 4 && since >= 0, torn = cut && since < SNAP, lid = line === 4 ? 1 : closing ? 1 - clamp(dt / 0.2) : smooth(0, 1, clamp((dt - 0.05) / 0.42)), alpha = 1 - smooth(0.06, 0.50, settle); word = lid * alpha;
+      const warm = 0.42 * smooth(0.9, 1.1, act) * (1 - smooth(1.85, 2.1, act)), dim = line === 3 || torn ? 0.70 + 0.30 * (1 - cold) + cold * 0.42 * Math.exp(-Math.max(beat, 0) * 2.6) : 1, hit = cut && !torn ? Math.exp(-(since - SNAP) * 5) : 0;
+      const colour = [[243, 255, 40], [234, 208, 6], [215, 132, 0]].map(([bone, gold, fl]) => (bone + (gold - bone) * warm) * dim + flash * fl + hit * 40);
+      words.show(o.lines[torn ? 3 : clamp(line, 0, 4)] ?? "", colour, alpha, lid, cut ? pieces(since, settle) : null, cut ? `translate3d(${(-quiver[0] * H * 0.5).toFixed(2)}px,${(quiver[1] * H * 0.5).toFixed(2)}px,0) scale(${(1 + 0.08 * (torn ? 0 : Math.exp(-(since - SNAP) * 9))).toFixed(4)})` : "none");
+    }
+    bind(final, 0, "uScene", sc.t); bind(final, 1, "uB1", b1.t); bind(final, 2, "uB2", b2.t); gl.uniform2f(final.u.uRes, canvas.width, canvas.height); gl.uniform2f(final.u.uHalf, words.half.x, words.half.y); gl.uniform2f(final.u.uShake, quiver[0], quiver[1]);
+    gl.uniform4fv(final.u["uNest[0]"], nests.flatMap((n) => [n[0], n[1] - leaving(n), n[2], n[3]])); gl.uniform2fv(final.u["uCol[0]"], nests.flatMap((n) => [n[4], n[5]]));
+    g("uTime", t); g("uWord", word); g("uStrike", since); g("uSettle", settle); g("uGap", WAKE); g("uIn", smooth(-1, -0.8, act)); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
   function frame(now: number) {
-    raf = visible && !dead ? requestAnimationFrame(frame) : 0; const dt = clamp((now - last) / 1000, 0.001, 0.05); last = now; const before = act;
+    if (!visible || dead) { raf = 0; return; } raf = requestAnimationFrame(frame); const dt = clamp((now - last) / 1000, 0.001, 0.05); last = now;
+    if (jump) { jump = false; act = want; line = act < -0.03 ? -1 : Math.min(4, Math.floor(act + 0.02)); openAt = now - 2000; closing = false; strikeAt = act >= 4 ? now - 9000 : -1; if (line >= 0 && line < 4) on({ line }); }        // coming back to the middle of the scene: nothing is played again
+    const before = act;
     act += (want - act) * (1 - Math.exp(-dt * 11)); if (Math.abs(want - act) < 1e-4) act = want; speed += (Math.abs(act - before) / dt - speed) * 0.12;
     const frozen = smooth(2.86, 3.08, act), rate = act < 1 ? 0.55 : 1; clock += dt * (rate + Math.min(speed, 2.5) * 0.9) * (1 - 0.985 * frozen); fall += dt * (1 + Math.min(speed, 3) * 1.4) * (1 - 0.992 * frozen);
     const mark = act < -0.03 ? -1 : Math.min(4, Math.floor(act + 0.02)), say = () => { line = mark; openAt = now; if (mark >= 0) on({ line }); }; if (mark !== line && !closing) { if (line < 0 || mark === 4 || line === 4) say(); else { closing = true; openAt = now; } } if (closing && now - openAt > 210) { closing = false; say(); }
-    if (act >= 4 && strikeAt < 0) { strikeAt = now; on({ strike: true }); } if (act < 3.93 && strikeAt >= 0) strikeAt = -1;
-    if (act > 3.02 && act < 4 && now - beatAt > 1150) { beatAt = now; on({ beat: true }); }
+    if (act >= 4 && strikeAt < 0) { strikeAt = now; on({ strike: true }); } if (act < 3.93 && strikeAt >= 0) strikeAt = -1; if (act < 4) fresh = false; else if (!fresh) { fresh = true; land(); }                  // the places are measured again just before the claws leave for them
+    const near = clamp((act - 3.02) / 0.9); if (act > 3.02 && act < 4 && now - beatAt > 1150 - 430 * near) { beatAt = now; on({ beat: near }); }   // faster as the strike comes closer
     if (act > 2.08 && act < 2.9 && now > nextFlash) { flashAt = now; nextFlash = now + 2300 + Math.random() * 1700; on({ thunder: Math.random() * 1.6 - 0.8 }); } if (act < 2 || act > 2.95) nextFlash = now + 260;
     const tl = o.tilt?.() ?? null, idle = now - ptr.at > 1500, tx = idle ? (tl ? tl.x : Math.sin(now / 2600) * 0.35) : (ptr.x / W) * 2 - 1, ty = idle ? (tl ? -tl.y : Math.cos(now / 3300) * 0.25) : 1 - (ptr.y / H) * 2, k = 1 - Math.exp(-dt * 5); lamp.x += (tx - lamp.x) * k; lamp.y += (ty - lamp.y) * k; view.x += (tx - view.x) * k * 0.6; view.y += (ty - view.y) * k * 0.6;
-    slow = act < 0 ? 0 : dt > 0.024 ? slow + 1 : Math.max(0, slow - 0.5); if (slow > 26) { slow = 0; if (quality > 0.55) { quality *= 0.82; size(); } else if (few > 0.5) few *= 0.8; else if (sharp > 0.6) { sharp *= 0.8; size(); } }
+    pace += (dt - pace) * 0.06; slow = act < 0 || locked ? 0 : dt > 0.024 ? slow + 1 : Math.max(0, slow - 0.5);
+    if (slow > 30) { // too slow: the picture gives up some of its pixels, never the sentences. If that changes nothing, it is the browser that saves energy: the pixels come back
+      slow = 0; if (kept && pace > kept.pace * 0.92) { ({ quality, few, sharp } = kept); locked = true; size(); }
+      else { kept = { quality, few, sharp, pace }; if (quality > 0.55) { quality *= 0.82; size(); } else if (few > 0.5) few *= 0.8; else if (sharp > 0.6) { sharp *= 0.8; size(); } else locked = true; }
+    }
+    if (act > 4.98 && want >= 5 && o.nests && now - strikeAt > 1500) { words.hide(); return; }                                      // the three eyes of the page have taken over: nothing to draw
     draw(now);
   }
   const move = (e: PointerEvent) => { own.x = e.clientX; own.y = e.clientY; own.at = performance.now(); }, thumb = (e: TouchEvent) => { const t = e.touches[0]; if (t) { own.x = t.clientX; own.y = t.clientY; own.at = performance.now(); } };
   if (!o.pointer) { addEventListener("pointermove", move, { passive: true }); addEventListener("touchmove", thumb, { passive: true }); }
   const lost = (e: Event) => { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; }, back = () => { build(); W = 0; size(); if (visible) { last = performance.now(); raf = requestAnimationFrame(frame); } };
   canvas.addEventListener("webglcontextlost", lost); canvas.addEventListener("webglcontextrestored", back);
-  const watch = new ResizeObserver(() => size()); build(); void faceOf(o.style, o.lines.join("")).then((f) => { if (dead) return; fontOf = f; W = 0; size(); }); watch.observe(canvas);
+  const watch = new ResizeObserver(() => size()), refit = () => { if (!dead) words.fit(); }; build(); size(); watch.observe(canvas); document.fonts?.addEventListener?.("loadingdone", refit);
 
   return {
     /** Progress of the scene, 0 to 1. Tie it to the scroll. From -1 to 0: the city seen from outside, through the pupil, before the first sentence. */
     set(p: number) { if (p < 0) { want = Math.max(p, -1); return; } const v = clamp(p), i = Math.max(0, DESCENT_MARKS.findIndex((m, k) => k > 0 && v < m) - 1); const k = v >= 1 ? 4 : i; want = v >= 1 ? 5 : k + (v - DESCENT_MARKS[k]) / (DESCENT_MARKS[k + 1] - DESCENT_MARKS[k]); },
     /** Where the scene really is, from -1 to 5: below 0 still outside, 0 to 1 tired, 1 to 2 greedy, 2 to 3 scared, 3 to 4 waiting, 4 to 5 the strike. For the sound. */
     act: () => act,
-    setVisible(v: boolean) { if (v === visible) return; visible = v; if (v && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } },
+    setVisible(v: boolean) { if (v === visible) return; visible = v; if (!v) { cancelAnimationFrame(raf); raf = 0; words.hide(); left = performance.now(); } else if (performance.now() - left > 700) jump = true; if (v && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } },
     /** Another language: same scene, other words. */
-    async setLines(lines: string[]) { o.lines = lines; const f = await faceOf(o.style, lines.join("")); if (!dead) { fontOf = f; write(); } },
+    setLines(lines: string[]) { o.lines = lines; },
+    /** From 0 to 1: how far the three claws have become the three closed eyes. */
+    born: () => smooth(4.74, 4.95, act),
     /** Draws one still frame of a moment (0 to 5), without moving anything. */
     pose(a: number, s: { clock?: number; beat?: number; strike?: number; flash?: number; lamp?: [number, number] } = {}) { const now = 1e6; act = want = a; clock = s.clock ?? 6 + a * 3; fall = clock * 1.3; line = a < -0.03 ? -1 : Math.min(4, Math.floor(a + 0.02)); openAt = now - 2000; closing = false; beatAt = now - (s.beat ?? 9) * 1000; strikeAt = s.strike === undefined ? -1 : now - s.strike * 1000; flashAt = now - (s.flash ?? 9) * 1000; lamp = view = { x: s.lamp?.[0] ?? 0.2, y: s.lamp?.[1] ?? 0.2 }; draw(now); },
-    destroy() { dead = true; visible = false; cancelAnimationFrame(raf); watch.disconnect(); removeEventListener("pointermove", move); removeEventListener("touchmove", thumb); canvas.removeEventListener("webglcontextlost", lost); canvas.removeEventListener("webglcontextrestored", back); [sc, b1, b1x, b2, b2x].forEach((t) => { gl.deleteTexture(t.t); gl.deleteFramebuffer(t.f); }); texts.forEach((t) => gl.deleteTexture(t.t)); gl.deleteRenderbuffer(msC); gl.deleteRenderbuffer(msD); gl.deleteFramebuffer(ms); },
+    destroy() { dead = true; visible = false; cancelAnimationFrame(raf); watch.disconnect(); document.fonts?.removeEventListener?.("loadingdone", refit); words.clear(); if (!o.words) host.remove(); removeEventListener("pointermove", move); removeEventListener("touchmove", thumb); canvas.removeEventListener("webglcontextlost", lost); canvas.removeEventListener("webglcontextrestored", back); [sc, b1, b1x, b2, b2x].forEach((t) => { gl.deleteTexture(t.t); gl.deleteFramebuffer(t.f); }); gl.deleteRenderbuffer(msC); gl.deleteRenderbuffer(msD); gl.deleteFramebuffer(ms); },
   };
 }

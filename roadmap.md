@@ -21,6 +21,10 @@
 - [x] Verify server-rendered metadata, 1200 × 630 share image, sitemap and robots.txt at the existing public address.
 - [x] Pass 37 tests, typecheck and lint on changed code. Full-repository lint still reports pre-existing formatting issues; the client's facts file remains untouched.
 
+# Fourth pass
+
+- [x] Sharp sentences in `.fall-words`, the heart close to the ear, the strike recording, three claws that become the three eyes. Checked in a test browser at 1440 × 900 and 390 × 844 (simulated phone); real listening and a real phone still need a person.
+
 ## Awaiting external validation
 
 - [ ] Measure the published site on a real mid-range phone and listen to audio on real devices. Local software-rendered checks are not a performance certification: CLS was 0, but one desktop run recorded a 654 ms long task.

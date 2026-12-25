@@ -1,9 +1,9 @@
 /** The fall through the eye, on one scrubbed timeline shared by phones and computers. */
 
 /** How many screens of scroll the hero stays pinned. */
-export const FALL_SCREENS = 7.6;
+export const FALL_SCREENS = 8.6;
 /** The length of the timeline: one unit is the same distance of scroll as before the new scene. */
-export const FALL_UNITS = 146;
+export const FALL_UNITS = 165;
 /** The dive into the pupil starts here, and the sky under the eye with it. */
 export const DIVE_AT = 11;
 export const DIVE_UNITS = 24;
@@ -13,6 +13,9 @@ export const SCENE_FROM = 10;
 export const EYE_UNTIL = 35;
 /** The five sentences, from here to the end. */
 export const LINES_AT = 36;
+export const LINES_UNITS = 122;
+/** Past this point of the timeline the three eyes of the page have taken over from the claws. */
+export const LANDED_AT = 160;
 
 /** The five sentences. "dark" and "strike" only colour the calm list. */
 export const FALL_LINES = [

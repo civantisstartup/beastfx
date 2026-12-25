@@ -112,8 +112,10 @@ describe("the names cast in gold", () => {
 describe("the fall through the eye", () => {
   it("is longer, and one unit is still the same distance of scroll", async () => {
     const f = await import("@/lib/fall");
-    expect(f.FALL_SCREENS).toBe(7.6);
-    expect(f.FALL_UNITS).toBe(146);
+    expect(f.FALL_SCREENS).toBe(8.6);
+    expect(f.FALL_UNITS).toBe(165);
+    // the five sentences keep their pace: the last screen belongs to the landing
+    expect(f.LINES_AT + f.LINES_UNITS).toBeLessThan(f.LANDED_AT);
     expect(f.FALL_SCREENS / f.FALL_UNITS).toBeCloseTo(5.2 / 100, 3);
   });
 
