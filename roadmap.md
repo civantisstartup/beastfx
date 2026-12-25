@@ -2,7 +2,7 @@
 
 - [x] The nine client files copied byte for byte (`src/lib/beast/`, `public/fonts/`).
 - [x] Part 1: "Menu" in both headers, one menu. Checked at 1440 × 900, 390 × 844 and 360 px wide.
-- [ ] Part 2: a new world inside the eye (`descent.ts`). Waits for the client's go.
+- [x] Part 2: a new world inside the eye (`descent.ts`). Checked at 1440 × 900 and 390 × 844 in a test browser, sound by counting what plays: nobody has listened to it or seen it on a real phone yet.
 - [ ] Part 3: the line sings. Waits for the client's go.
 - [ ] Part 4: eleven languages, chosen first. Waits for the client's go.
 

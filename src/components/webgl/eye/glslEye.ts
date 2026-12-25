@@ -7,7 +7,7 @@ import { SKIN } from "./glslSkin";
 export const EYE_FRAG = /* glsl */ `#version 300 es
 precision highp float;
 uniform vec2 uRes; uniform float uTime;
-uniform float uOpen, uPupil, uCandle, uDive, uChart, uLit, uPower, uUnit, uMirror, uEnc, uStretch;
+uniform float uOpen, uPupil, uCandle, uDive, uChart, uPower, uUnit, uMirror, uEnc, uStretch;
 uniform vec2 uCenter, uGaze; uniform vec3 uLight;
 uniform vec3 uC0, uC1, uC2, uC3;
 uniform sampler2D uIris, uSkin;
@@ -47,11 +47,11 @@ void main(){
     sk += uC2 * uPower * mix(.5, 1., openF) * .035 * exp(-max(-ins, 0.) / mix(.03, .08, openF));
     col += sk * (1. - m);
   }
-  /* the pupil: pure black, then a window on the inside */
+  /* the pupil: pure black, then a window on the scene that lies under this canvas */
   float pm = smoothstep(px, -px, dP) * m * smoothstep(.015, .10, yU - yL);
   float deep = smoothstep(.80, 1., uDive);
-  vec3 world = insideWorld(p, 1. / uRes.y) * smoothstep(.32, .78, uDive);
-  col = mix(col, world, max(pm, deep));
+  float win = max(pm, deep) * smoothstep(0., .08, uDive);
+  col *= 1. - max(pm, deep);
   if (m > 0.) col += cornea(e, ic, L, yU, yL, px, shade) * m * (1. - smoothstep(.0, .2, uDive));
 
   /* embers in the air */
@@ -67,5 +67,5 @@ void main(){
   }
   col = max(col, 0.);
   /* without a float target, store the light compressed */
-  outColor = vec4(uEnc > .5 ? sqrt(min(col, 4.) * .25) : col, 1.);
+  outColor = vec4(uEnc > .5 ? sqrt(min(col, 4.) * .25) : col, 1. - win);
 }`;

@@ -58,15 +58,6 @@ vec3 candleRow(vec2 p, float cols, float drift, float seed, float px, float lit)
   return acc;
 }
 
-/* the dark behind the pupil: two depths of candles, quiet behind the text */
-vec3 insideWorld(vec2 p, float px){
-  float t = uTime;
-  vec3 far = candleRow(vec2(p.x, p.y * 1.5 + .28), 13., t * .04 + 40., 7.3, px * 4., uLit) * .13;
-  vec3 near = candleRow(vec2(p.x, p.y * .82 - .02), 5.2, t * .085, 2.1, px, uLit);
-  float hush = 1. - .86 * exp(-(p.x * p.x / .9 + p.y * p.y / .03));
-  return (far + near) * hush;
-}
-
 /* the market on the cornea: w is the place inside the reflected window, -1 to 1 */
 vec3 corneaChart(vec2 w, float px){
   float m = smoothstep(1., .80, abs(w.x)) * smoothstep(1., .72, abs(w.y));

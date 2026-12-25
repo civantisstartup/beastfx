@@ -6,12 +6,10 @@ export type EyeState = {
   pupil: number;
   /** Pupil shape: 0 slit, 1 candlestick. */
   candle: number;
-  /** Camera: 0 outside, 1 inside the pupil. */
+  /** Camera: 0 outside, 1 inside the pupil. While it dives the pupil is a window: it shows what lies under the canvas. */
   dive: number;
   /** Strength of the market reflection on the cornea. */
   chart: number;
-  /** 1 = rising candles glow, 0 = every candle goes dark. */
-  lit: number;
   /** Light of the iris. */
   power: number;
   scale: number;
@@ -28,7 +26,6 @@ export const createEyeState = (over: Partial<EyeState> = {}): EyeState => ({
   candle: 0,
   dive: 0,
   chart: 1,
-  lit: 1,
   power: 1,
   scale: 1,
   iris: 0,

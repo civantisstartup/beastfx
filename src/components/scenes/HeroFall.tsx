@@ -1,25 +1,27 @@
 import { useMemo, useRef, useState } from "react";
 
 import { HeaderOver } from "@/components/frame/HeaderOver";
-import { Eye } from "@/components/webgl/eye/Eye";
+import { createEyeHandle, Eye } from "@/components/webgl/eye/Eye";
 import { createEyeState } from "@/components/webgl/eye/eyeState";
+import { createDescent, type DescentMoment } from "@/lib/beast/descent";
+import { buzz, touch } from "@/lib/beast/touch";
+import {
+  DIVE_AT,
+  DIVE_UNITS,
+  EYE_UNTIL,
+  FALL_LINES,
+  FALL_SCREENS,
+  FALL_UNITS,
+  LINES_AT,
+  SCENE_FROM,
+} from "@/lib/fall";
 import { EASE_LID, EASE_OUT, gsap, useGSAP } from "@/lib/gsap";
 import { setLid } from "@/lib/lid";
-import { captionClock } from "@/lib/captions";
 import { useMotionOff } from "@/lib/motion";
 import { usePhone } from "@/lib/phone";
-import { marks as moments, play } from "@/lib/score";
+import { play } from "@/lib/score";
 
 import { HeroCopy } from "./HeroCopy";
-
-/** Chapter 2, the five sentences. "hold" stretches a sentence, "lit" is what the candles do when it arrives. */
-const LINES = [
-  { text: "It doesn’t get tired.", hold: 1 },
-  { text: "It doesn’t get greedy.", hold: 1 },
-  { text: "It doesn’t get scared.", hold: 1 },
-  { text: "It waits.", hold: 1.85, lit: 0 },
-  { text: "Then it strikes.", hold: 1.5, lit: 1.7 },
-] as const;
 
 const REST = { open: 0.8, pupil: 0.12 };
 
@@ -30,7 +32,11 @@ export function HeroFall() {
   const root = useRef<HTMLElement>(null);
   const copy = useRef<HTMLDivElement>(null);
   const eye = useMemo(() => createEyeState({ open: 0, pupil: 0.6, cy: 0.14 }), []);
+  const handle = useMemo(createEyeHandle, []);
+  const city = useRef<HTMLCanvasElement>(null);
   const [intro, setIntro] = useState<"pending" | "done">("pending");
+  /** No WebGL2 for the scene: the five sentences are the static list of the calm version. */
+  const [flat, setFlat] = useState(false);
 
   useGSAP(
     () => {
@@ -39,16 +45,16 @@ export function HeroFall() {
       if (!el || !words) return;
       const small = phone;
       const title = el.querySelector<HTMLElement>("[data-hero-title]");
-      const lines = gsap.utils.toArray<HTMLElement>("[data-fall-line]", el);
+      const eyeCanvas = el.querySelector<HTMLElement>(".herofall-eye");
       const rest = gsap.utils.toArray<HTMLElement>("[data-hero-rest], .header-over", el);
       // the header too: left hidden, the calm version would have no sound button
       const clear = () =>
-        [title, words, ...lines, ...rest].forEach((n) => n?.removeAttribute("style"));
+        [title, words, eyeCanvas, ...rest].forEach((n) => n?.removeAttribute("style"));
       // on a phone the iris is as wide as the screen: both corners are out of the frame
       Object.assign(eye, createEyeState({ cy: small ? 0.3 : 0.14, iris: small ? 1 : 0 }));
       setIntro("done");
 
-      if (calm) {
+      if (calm || flat) {
         clear();
         return;
       }
@@ -77,24 +83,57 @@ export function HeroFall() {
         )
         .to(rest, { autoAlpha: 1, duration: 0.7, stagger: 0.07, ease: EASE_OUT }, 1.5);
 
-      // "It waits.": the room goes quiet and a heart beats. "Then it strikes.": the hit, with the candles.
-      let beat = 0;
-      const settle = () => {
-        if (!beat) return;
-        window.clearInterval(beat);
-        beat = 0;
-        play((s) => s.hush(false));
+      // The world inside the eye: one shot on its own canvas, under the eye. Made in idle time, or at the first scroll.
+      let d: ReturnType<typeof createDescent> = null;
+      let made = false;
+      let idle = 0;
+      const on = (m: DescentMoment) =>
+        play((s) => {
+          if ("line" in m) {
+            if (m.line < 4) s.lid(true, 0.35);
+            s.hush(m.line === 3); // the fourth sentence silences the room
+          } else if ("beat" in m) s.heartbeat(0);
+          else if ("thunder" in m) s.thunder(m.thunder);
+          else {
+            // the beast attacks: three claws, then a long roar
+            s.hush(false);
+            s.claws();
+            buzz([40, 60, 120]);
+          }
+        });
+      const make = () => {
+        if (made) return;
+        made = true;
+        window.removeEventListener("scroll", make);
+        const canvas = city.current;
+        const style = el.querySelector<HTMLElement>("[data-fall-line]");
+        try {
+          if (canvas && style)
+            d = createDescent(canvas, {
+              lines: FALL_LINES.map((l) => l.text),
+              style,
+              on,
+              tilt: () => touch.tilt,
+            });
+        } catch (err) {
+          console.warn(err);
+        }
+        if (!d) setFlat(true);
       };
-      let cross = (_p: number) => {};
+      window.addEventListener("scroll", make, { passive: true });
+      // once the eye has opened, so the opening stays smooth
+      opening.eventCallback("onComplete", () => {
+        if ("requestIdleCallback" in window) window.requestIdleCallback(make, { timeout: 1200 });
+        else idle = setTimeout(make, 400) as unknown as number;
+      });
 
       // The fall, scrubbed: the same length on a phone as on a computer.
       const tl = gsap.timeline({
         defaults: { ease: "none" },
-        onUpdate: () => cross(tl.progress()),
         scrollTrigger: {
           trigger: el,
           start: "top top",
-          end: () => `+=${window.innerHeight * 5.2}`,
+          end: () => `+=${window.innerHeight * FALL_SCREENS}`,
           pin: true,
           scrub: 0.8,
           anticipatePin: 1,
@@ -114,64 +153,61 @@ export function HeroFall() {
         .fromTo(eye, { pupil: REST.pupil }, { pupil: 0.8, duration: 14, immediateRender: false }, 2)
         .to(eye, { cy: 0, chart: 0, duration: 12 }, 2)
         .to(eye, { candle: 1, duration: 12, ease: "power1.inOut" }, 9)
-        .to(eye, { dive: 1, duration: 24, ease: "power2.in" }, 11)
-        .to(el.querySelector(".herofall-floor"), { opacity: 1, duration: 6 }, 30);
+        .to(eye, { dive: 1, duration: DIVE_UNITS, ease: "power2.in" }, DIVE_AT);
+      const fall = { p: -1 };
+      tl.to(fall, { p: 0, duration: DIVE_UNITS, ease: "power2.in" }, DIVE_AT) // the very move of the dive
+        .to(fall, { p: 1, duration: FALL_UNITS - LINES_AT }, LINES_AT) // the five sentences
+        .set({}, {}, FALL_UNITS);
 
-      let at = 36;
-      const unit = (100 - at) / LINES.reduce((sum, l) => sum + l.hold, 0);
-      const marks: number[] = [];
-      lines.forEach((line, i) => {
-        const spec = LINES[i];
-        if (!spec) return;
-        const span = unit * spec.hold;
-        marks.push(at);
-        if ("lit" in spec)
-          tl.fromTo(
-            eye,
-            { lit: spec.lit === 0 ? 1 : 0 },
-            { lit: spec.lit, duration: spec.lit === 0 ? 0.25 : 0.9, immediateRender: false },
-            at,
-          );
-        if (!small) {
-          const p = { t: 0 };
-          const paint = () => setLid(line, p.t, 125);
-          tl.to(p, { t: 1, duration: 2.6, ease: "power2.inOut", onUpdate: paint }, at);
-          if (i < lines.length - 1)
-            tl.to(p, { t: 0, duration: 2, ease: "power2.in", onUpdate: paint }, at + span - 2);
-        }
-        at += span;
+      let onScreen = true;
+      const io = new IntersectionObserver((entries) => {
+        onScreen = entries.some((e) => e.isIntersecting);
       });
-      tl.set({}, {}, 100);
-      cross = moments(
-        [(marks[3] ?? 100) / 100, (marks[4] ?? 100) / 100],
-        (i) => {
-          settle();
-          if (i === 1) return play((s) => (s.hush(false), s.strike(1)));
-          const thud = () => play((s) => s.heartbeat(0));
-          play((s) => s.hush(true));
-          thud();
-          beat = window.setInterval(thud, 1150);
-        },
-        settle,
-      );
-      // on a phone one flick crosses several marks: the sentences play on the clock, and none is skipped
-      const spoken = small
-        ? captionClock(tl, lines, marks, (el, t) => setLid(el, t, 125))
-        : undefined;
+      io.observe(el);
+      let inside = false;
+      const tick = () => {
+        const u = tl.time();
+        if (!made && u > 0.5) make(); // a page reloaded in the middle of the fall
+        const was = inside;
+        const seen = onScreen && !document.hidden;
+        inside = seen && u >= SCENE_FROM;
+        d?.setVisible(inside);
+        d?.set(fall.p);
+        // under the scene the eye draws nothing
+        handle.show(seen && u < EYE_UNTIL);
+        if (eyeCanvas) eyeCanvas.style.visibility = u >= EYE_UNTIL ? "hidden" : "";
+        if (inside) play((s) => s.descent(d?.act() ?? 5));
+        else if (was)
+          play((s) => {
+            s.descent(5);
+            s.hush(false);
+          });
+      };
+      gsap.ticker.add(tick);
 
       return () => {
-        settle();
-        spoken?.();
+        gsap.ticker.remove(tick);
+        io.disconnect();
+        window.clearTimeout(idle);
+        window.removeEventListener("scroll", make);
+        d?.destroy();
+        if (inside)
+          play((s) => {
+            s.descent(5);
+            s.hush(false);
+          });
+        handle.show(true);
         clear();
       };
     },
-    { scope: root, dependencies: [calm, phone], revertOnUpdate: true },
+    { scope: root, dependencies: [calm, phone, flat], revertOnUpdate: true },
   );
 
+  const still = calm || flat;
   return (
     <section
       ref={root}
-      className={`herofall ${calm ? "is-calm" : ""}`}
+      className={`herofall ${still ? "is-calm" : ""}`}
       data-intro={intro}
       data-world="gold"
     >
@@ -179,19 +215,25 @@ export function HeroFall() {
         <style>{`.herofall[data-intro="pending"] .hero-copy > * { visibility: visible !important; }`}</style>
       </noscript>
       <div className="herofall-stage">
-        <Eye state={eye} palette="gold" mode={calm ? "still" : "live"} className="herofall-eye" />
-        <div className="herofall-floor" />
+        {still ? null : <canvas ref={city} className="fall-city" aria-hidden="true" />}
+        <Eye
+          state={eye}
+          palette="gold"
+          mode={calm ? "still" : "live"}
+          className="herofall-eye"
+          handle={handle}
+        />
         <HeaderOver />
         <HeroCopy ref={copy} calm={calm} />
       </div>
       <div className="fall-lines">
-        {LINES.map((l) => (
+        {FALL_LINES.map((l) => (
           <p
             key={l.text}
             className="fall-line t-statement"
             data-fall-line
-            data-dark={"lit" in l && l.lit === 0 ? "" : undefined}
-            data-strike={"lit" in l && l.lit > 0 ? "" : undefined}
+            data-dark={"dark" in l ? "" : undefined}
+            data-strike={"strike" in l ? "" : undefined}
           >
             {l.text}
           </p>

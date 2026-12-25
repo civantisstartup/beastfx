@@ -17,7 +17,6 @@ const UNIFORMS = [
   "uCandle",
   "uDive",
   "uChart",
-  "uLit",
   "uPower",
   "uUnit",
   "uMirror",
@@ -56,7 +55,7 @@ export function createEyeRenderer(
 ): EyeRenderer | null {
   const gl = canvas.getContext("webgl2", {
     antialias: false,
-    alpha: false,
+    alpha: true,
     powerPreference: "high-performance",
   });
   if (!gl) return null;
@@ -222,7 +221,7 @@ export function createEyeRenderer(
       Object.assign(g, { gx: 0, gy: 0, lx: cx - 0.2 * Math.min(asp, 1.6), ly: cy + 0.13, ls: 1 });
     // an eye that is not live only draws again when something changed
     const s = state;
-    const next = `${canvas.width}x${canvas.height}|${s.open}|${s.pupil}|${s.candle}|${s.dive}|${s.chart}|${s.lit}|${s.power}|${s.scale}|${s.iris}|${s.cx}|${s.cy}`;
+    const next = `${canvas.width}x${canvas.height}|${s.open}|${s.pupil}|${s.candle}|${s.dive}|${s.chart}|${s.power}|${s.scale}|${s.iris}|${s.cx}|${s.cy}`;
     if (!awake && !fading && next === sig) return;
     sig = next;
     if (awake) {
@@ -247,7 +246,6 @@ export function createEyeRenderer(
     gl.uniform1f(u.uCandle, s.candle);
     gl.uniform1f(u.uDive, s.dive);
     gl.uniform1f(u.uChart, s.chart);
-    gl.uniform1f(u.uLit, s.lit);
     gl.uniform1f(u.uPower, s.power);
     gl.uniform1f(u.uUnit, unit);
     gl.uniform2f(u.uCenter, cx, cy);
@@ -300,6 +298,7 @@ export function createEyeRenderer(
       sig = "";
     },
     setVisible: (v) => {
+      if (v === visible) return;
       visible = v;
       last = 0;
     },

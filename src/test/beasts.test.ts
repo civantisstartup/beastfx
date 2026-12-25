@@ -108,3 +108,27 @@ describe("the names cast in gold", () => {
     });
   });
 });
+
+describe("the fall through the eye", () => {
+  it("is longer, and one unit is still the same distance of scroll", async () => {
+    const f = await import("@/lib/fall");
+    expect(f.FALL_SCREENS).toBe(7.6);
+    expect(f.FALL_UNITS).toBe(146);
+    expect(f.FALL_SCREENS / f.FALL_UNITS).toBeCloseTo(5.2 / 100, 3);
+  });
+
+  it("keeps the five sentences, word for word, and the dive where it was", async () => {
+    const f = await import("@/lib/fall");
+    expect(f.FALL_LINES.map((l) => l.text)).toEqual([
+      "It doesn’t get tired.",
+      "It doesn’t get greedy.",
+      "It doesn’t get scared.",
+      "It waits.",
+      "Then it strikes.",
+    ]);
+    expect([f.DIVE_AT, f.DIVE_UNITS, f.LINES_AT]).toEqual([11, 24, 36]);
+    // the sky is already drawn when the pupil starts to open on it, and the eye stops before the first sentence
+    expect(f.SCENE_FROM).toBeLessThan(f.DIVE_AT);
+    expect(f.EYE_UNTIL).toBe(f.DIVE_AT + f.DIVE_UNITS);
+  });
+});

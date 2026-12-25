@@ -10,10 +10,16 @@ type Props = {
   palette?: EyePalette;
   mode?: EyeMode;
   className?: string;
+  /** Filled by the eye: a scene that covers it tells it to stop drawing. */
+  handle?: EyeHandle;
 };
 
+export type EyeHandle = { show: (v: boolean) => void };
+/** An eye that draws until told otherwise. */
+export const createEyeHandle = (): EyeHandle => ({ show: () => {} });
+
 /** The Eye. One component for the whole site, a different palette for each beast. */
-export function Eye({ state, palette = "gold", mode = "live", className }: Props) {
+export function Eye({ state, palette = "gold", mode = "live", className, handle }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const renderer = useRef<EyeRenderer | null>(null);
   const [failed, setFailed] = useState(false);
@@ -35,7 +41,14 @@ export function Eye({ state, palette = "gold", mode = "live", className }: Props
     renderer.current = r;
     // pause off screen and in a hidden tab
     let onScreen = true;
-    const sync = () => r.setVisible(onScreen && !document.hidden);
+    let wanted = true;
+    const sync = () => r.setVisible(onScreen && wanted && !document.hidden);
+    if (handle)
+      handle.show = (v) => {
+        if (v === wanted) return;
+        wanted = v;
+        sync();
+      };
     const io = new IntersectionObserver((entries) => {
       onScreen = entries.some((e) => e.isIntersecting);
       sync();
@@ -45,10 +58,11 @@ export function Eye({ state, palette = "gold", mode = "live", className }: Props
     return () => {
       io.disconnect();
       document.removeEventListener("visibilitychange", sync);
+      if (handle) handle.show = () => {};
       r.destroy();
       renderer.current = null;
     };
-  }, [state]);
+  }, [state, handle]);
 
   useEffect(() => {
     renderer.current?.setPalette(palette);

@@ -35,5 +35,6 @@ void main(){
   float edge = smoothstep(0., .13, uv.x) * smoothstep(0., .13, 1. - uv.x) * smoothstep(0., .10, uv.y) * smoothstep(0., .10, 1. - uv.y);
   edge = mix(edge, 1., smoothstep(.3, .8, uDive));
   float grain = (h21(gl_FragCoord.xy + fract(uTime) * 311.) - .5) * (2.4 / 255.);
-  outColor = vec4(NIGHT + (col + grain * smoothstep(0., .02, mx)) * edge, 1.);
+  float a = textureLod(uScene, uv, 0.).a;
+  outColor = vec4(NIGHT * a + (col + grain * smoothstep(0., .02, mx)) * edge, a);
 }`;
