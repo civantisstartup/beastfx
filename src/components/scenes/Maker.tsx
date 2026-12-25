@@ -5,16 +5,34 @@ import { timeline } from "@/content/facts";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { useMotionOff } from "@/lib/motion";
 import { cutAtX, type Point } from "@/lib/polyline";
+import { DATES, followLine, lineMoments, watchLine } from "@/lib/lineScore";
+import { play } from "@/lib/score";
 
 /** A price line that runs downwards, in a box of 40 by 1000. Stored as [y, x] so it can be cut along its length. */
-const LINE: Point[] = Array.from({ length: 41 }, (_, k) => [k * 25, 20 + 8 * Math.sin(k * 1.9) + 4 * Math.sin(k * 4.3)]);
-const down = (points: Point[]) => points.map(([y, x], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
+const LINE: Point[] = Array.from({ length: 41 }, (_, k) => [
+  k * 25,
+  20 + 8 * Math.sin(k * 1.9) + 4 * Math.sin(k * 4.3),
+]);
+const down = (points: Point[]) =>
+  points.map(([y, x], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
 
 const PAPERS = [
-  ["StockBench: Can LLM Agents Trade Stocks Profitably In Real-world Markets?", "https://arxiv.org/abs/2510.02209"],
-  ["LiveTradeBench: Seeking Real-World Alpha with Large Language Models", "https://arxiv.org/abs/2511.03628"],
-  ["TradeTrap: Are LLM-based Trading Agents Truly Reliable and Faithful?", "https://arxiv.org/abs/2512.02261"],
-  ["LLM Trading Agents Earn Beta, Not Alpha: A Look-Ahead-Free Benchmark", "https://arxiv.org/abs/2611.19530"],
+  [
+    "StockBench: Can LLM Agents Trade Stocks Profitably In Real-world Markets?",
+    "https://arxiv.org/abs/2510.02209",
+  ],
+  [
+    "LiveTradeBench: Seeking Real-World Alpha with Large Language Models",
+    "https://arxiv.org/abs/2511.03628",
+  ],
+  [
+    "TradeTrap: Are LLM-based Trading Agents Truly Reliable and Faithful?",
+    "https://arxiv.org/abs/2512.02261",
+  ],
+  [
+    "LLM Trading Agents Earn Beta, Not Alpha: A Look-Ahead-Free Benchmark",
+    "https://arxiv.org/abs/2611.19530",
+  ],
 ];
 
 /** Chapter 8: the maker, and his timeline as one price line drawn by the scroll. */
@@ -35,14 +53,33 @@ export function Maker() {
       clear();
       if (calm) return undefined;
       const s = { f: 0 };
+      let tip = 20;
+      const voice = watchLine(
+        list,
+        () => s.f,
+        () => (tip - 20) / 12,
+      );
+      const moments = lineMoments(
+        events.map((e) => (e.offsetTop + 12) / list.offsetHeight),
+        (i) => {
+          play((sound) => sound.knot(DATES[i], -0.35));
+        },
+      );
       const draw = () => {
-        path.setAttribute("d", down(cutAtX(LINE, s.f * 1000)));
+        const points = cutAtX(LINE, s.f * 1000);
+        tip = points[points.length - 1][1];
+        path.setAttribute("d", down(points));
         const reach = s.f * list.offsetHeight;
         events.forEach((e) => e.classList.toggle("is-on", reach >= e.offsetTop + 12));
+        moments(s.f, voice.seen());
       };
       draw();
-      gsap.to(s, { f: 1, ease: "none", onUpdate: draw, scrollTrigger: { trigger: list, start: "top 72%", end: "bottom 62%", scrub: 0.8 } });
-      return clear;
+      const stop = followLine(list, s, 0.72, 0.62, draw);
+      return () => {
+        stop();
+        voice.stop();
+        clear();
+      };
     },
     { scope: root, dependencies: [calm], revertOnUpdate: true },
   );
@@ -54,14 +91,22 @@ export function Maker() {
           The man who feeds them.
         </h2>
         <p className="t-lead ash">
-          Vitalii Kosov builds every beast himself, runs them with his own money, and answers his own messages.
+          Vitalii Kosov builds every beast himself, runs them with his own money, and answers his
+          own messages.
         </p>
       </div>
       <ol className="tl gutter">
         <li className="tl-rail" aria-hidden="true">
           <svg viewBox="0 0 40 1000" preserveAspectRatio="none">
             <defs>
-              <linearGradient id="tl-light" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1000">
+              <linearGradient
+                id="tl-light"
+                gradientUnits="userSpaceOnUse"
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="1000"
+              >
                 <stop offset="0" stopColor="var(--unlit-edge)" />
                 <stop offset="1" stopColor="var(--world)" />
               </linearGradient>
@@ -70,7 +115,11 @@ export function Maker() {
           </svg>
         </li>
         {timeline.map((event, i) => (
-          <li key={event.title} className="tl-event is-on" style={{ "--b": i / (timeline.length - 1) } as CSSProperties}>
+          <li
+            key={event.title}
+            className="tl-event is-on"
+            style={{ "--b": i / (timeline.length - 1) } as CSSProperties}
+          >
             <span className="tl-node" aria-hidden="true" />
             <p className="t-small ash">{event.date}</p>
             <h3 className="t-subtitle">{event.title}</h3>
@@ -78,10 +127,16 @@ export function Maker() {
           </li>
         ))}
       </ol>
-      <Quote text="If unsuccessful experiments were a reason to stop developing, nobody would ever innovate." date="18 December 2026" />
+      <Quote
+        text="If unsuccessful experiments were a reason to stop developing, nobody would ever innovate."
+        date="18 December 2026"
+      />
       <div className="maker-ask gutter">
         <h3 className="t-subtitle">Why not just ask ChatGPT to trade?</h3>
-        <p className="t-body">He tried, in 2023. General chatbots were not built for this, and researchers keep testing it.</p>
+        <p className="t-body">
+          He tried, in 2023. General chatbots were not built for this, and researchers keep testing
+          it.
+        </p>
         <ul>
           {PAPERS.map(([title, url]) => (
             <li key={url}>
