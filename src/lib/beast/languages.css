@@ -1,0 +1,58 @@
+/* Beast FX: letters of the eleven languages, and the language screen. The four fonts are cut to the letters the site uses:
+   Roboto Flex, Noto Sans SC, Dela Gothic One and Black Han Sans, all under the SIL Open Font License 1.1. */
+@font-face { font-family: "Beast RU"; src: url("/fonts/beast-ru.woff2") format("woff2"); font-weight: 100 1000; font-stretch: 25% 151%; font-display: swap; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Beast ZH"; src: url("/fonts/beast-zh.woff2") format("woff2"); font-weight: 100 1000; font-stretch: 25% 200%; font-display: swap; unicode-range: U+2E80-9FFF, U+F900-FAFF, U+FF00-FFEF; }
+@font-face { font-family: "Beast JA"; src: url("/fonts/beast-ja.woff2") format("woff2"); font-weight: 100 1000; font-stretch: 25% 200%; font-display: swap; unicode-range: U+2E80-9FFF, U+F900-FAFF, U+FF00-FFEF; }
+@font-face { font-family: "Beast KO"; src: url("/fonts/beast-ko.woff2") format("woff2"); font-weight: 100 1000; font-stretch: 25% 200%; font-display: swap; unicode-range: U+1100-11FF, U+3130-318F, U+AC00-D7AF; }
+@font-face { font-family: "Beast Names"; src: url("data:font/woff2;base64,d09GMgABAAAAAATcAA4AAAAACaAAAASDAAMzMwAAAAAAAAAAAAAAAAAAAAAAAAAAGyAcKgZgP1NUQVSBNABMEQgKhCyDSgE2AiQDLAsYAAQgBYd0ByAbNQgRFaSNEXyRYJ58FAMwLPFo0qFMj8k95uB5+s38c4ch4OmaU0tFNEu6qbr92RMToQECBCrnfjvA0poWlIksgwLkLQ+Uw5EUC4D/uZ+v725tBVR3FcgTi0wdPhtWgGzAa6Bp5P9NCVx5/APLN7emM/YSNGKMq46xfPjoQRHApVotyTUMH4+NBkiSAEAAl4yWFDZfuHzO+pWUw8BmbfZXf2KBebbZBaTuWma8xEIFNKAT1tuC/KhReR7UkY6t5f/74JynJgMCoCPzRiCiEQSbACimge2oVavXbRVg06LF60WQ/NhsThRq0/z1i8XAWLd85XrR6MmjRo+R/phT5JABpCaPH5uVgVhTxk+IJYtdiOGcehyZ7DiJcWVygySHd42GITIIH5tikbYEUJIhhAqK3xVA0/uBm+uqvv8yGKViBiLHa3oCFxuF0pHurbM6TpIQWs9H4VPPecLjCQAAIEiSlAYED4BS4AD7gPuBCDQDAOqZ8UwYRuMWPCeqKtcpHXqBEXz0iez52A+XGN6x19j9qjtt92fBMS8o/ogffV0g5xvAQoLK1z92j3/KlMtes1e/MWmbP/3cV6vd81+vnelv8V69c2sZL1h2wy1V3pmvogPHX3ztg+Wl57whpl8QbBw/kWCTP3+qbwfbjtTE8a+99i+Z+OqrZ478zmmkmv717c1+Tk8e8fybX57YsH7Dhg2bT9CQ/FPfxP6v4NsLw75+fva0Dfu2njqSP7zj1O5VCycNSfcvdi60P/vXyTb+l2nnvz3C6XTm++f1Pbv613NavjP1tXS80FrYKPfqB1OHVeUqqlrsWj1ibE2DfQU74znV87+6x6mRsbVOfRTPLptfc/fuNsbEWh2z5EjmzJ9uvP3aX5a02TF91NEhR+MoJvqmoVMmFS14amqns1/Yunv3C9s6nnXvlOL5cyaRSiGQymACFi7H8EB9jBQGuA8CZ4LZzLyRnaCvTXUjn3ysL9H9E/9P9XYdbYgQwOjS5Z3sbR1npfv+ZlfZADz6Y0F7gC/G/X1Lcvb/w52L7RaAgwJA4L/43RBiJU93ZFrtGceZb47nTP0Ceb0u+ccqmm3YOdj6FfeT/hKd4RACePRkVm2NAJxPIUBZlRiIdoDboaFQ6nZUhDyLBr29jZpMxWjSu97iFM1aryZQ3pko+HIjKly5Fwz646DpL2IGW97GrvjyMfYjlO+xP+X9iwMoXTEOpHKtMUu0HNTT52NM7fZDjn6xw99jXP/BDrFfYZuWgkIuX4WtA/gQa3qTIuh7+ANLQQ5+9PUtrSwSEmLkdYrJRjZr2qBDd27mw+G767a/DOeovjn9bjaeme4lnmv9Gk3tvUQxs9Dvc83BYjFoFqt2SBNqWroSrL9HIe3+AGJTpkFxkP59ecll6pli4ZblJgum7I+XBxv7Dw+4MfJAvD5dgf2pXBsOOVD5Eos8J+HzyF00XmEutWVjkMtVl9op4Vr8ToEKOqRdav1WiC7tGBNj6ukSYZh32Cl9Y4KW/HAFK3USfXAXBboulsHVxwdrQQ9FJ0PJ6B8AAAA=") format("woff2"); font-weight: 100 1000; font-stretch: 25% 200%; unicode-range: U+0400-045F; }
+@font-face { font-family: "Beast Names"; src: url("data:font/woff2;base64,d09GMgABAAAAAAPQAA8AAAAABxQAAAN6AAEBRwAAAAAAAAAAAAAAAAAAAAAAAAAAGyAcMAZgAFQRCAqENINXATYCJAMOCw4ABCAFg2YHIBckGA4bogUgjtFjs8jlcuXw5ZBsPM//Wrtv/iwinqo1S2SvlgltzjYkNCqHlnZJkAhFM+Pz/551X/PKNLNyTzp2RnAGSrmi/uA/QTP+WnHwVG2sgu9RkSvyHhXPxVqxuneAZvQuVXdABjLcCjqb2ABstgsxX2ZYqnNVY5cLGDGWDtlLSMuDCgXa/wAoPO48Mc0NvZxkaoXuqtrSDh0dOF/KdbKSHKpuVQTYD1/NCXzjDtB5hofSH7V9nJqBqCOPxdsZw/8G6iY8IEC1JnsMtjCgAgXMYRAwh4oCY1Rk6JGHuEDsaHBfvP3/f9D3jvQ2T9ms2/jU2gDC/CB0dyQNB6Ddo2EOvIBPADWAQobBUE9ROk6uopRnGDqcUqpSUDoFXKUhGjhB4UgR2LDI717e+4J5jx/7LnmS+rhAQziBYGnQutcesaYj4Wf8EuWDqIZo0RAtYLxIorpo5pLa/MmTQq0Atq62/yi/leRxbEElB+0dWNqwYzTOAa3goFlqva3byGOrsLBYw2zmVoWWdDxUuSd1fKaTszteDzUf7j9sGvqmI3uyMTTNlNafZk5D2Nlx/URVNBm3t3x/+f91VbR+4te69dyHglph+vz7qeGq8NT780Nn5VV+XMvV+9LJy6YtRlF/6qNP7MbRDW/RG6OPxW+MR/i9zKlldHG+ECeIa3M6c9aKcUIuYRK+916d7c7qwkzdpSzfTt+sS7pMQiS0bA2MjYhxiHR/Az5fC+oWBBmERa5z/82NEXykaH1e8WnplKV3ca9+T+GChgVXMgMEIerAgsYFLxafCH0Xelw18aTy2MwORb/nCoeJDtPHeAR7ABCQJLqm7r1QOSDsq4pluoH3BQPyAD6c54b+vfPvrVJDpwMGyQCBunkzmH4iwH8vzwBh35XSjVUeZALbb2MRMOCnMSooC8Iaab+5BIPUasArpCShc5CUsXGTZER5TlKeGU3KjU7SZQquqUEsicEkJk0aNLLg+fJ2Pi8PBCI7jqhV9eWJJBaNmtTiZTGRNBPVsuBFsxIKiYlZXeempywMzEJ48dKgiXSvVQ1PtSRtvJhNUq2F1WSidl5DW2U6l1XYmdqJcsIG1uvTTXx48uYtQKhoeVJlCG2tNRjjob2MG8drWED8bL+JRBniF+jT0BDDRNsTfFUzBfL3r2W6T8P/Pv3T05Ugv9ayrlYmqxnMAAAAAA==") format("woff2"); font-weight: 100 1000; font-stretch: 25% 200%; unicode-range: U+2E80-9FFF; }
+@font-face { font-family: "Beast Names"; src: url("data:font/woff2;base64,d09GMgABAAAAAAKwAAsAAAAABUAAAAJkAAEAQgAAAAAAAAAAAAAAAAAAAAAAAAAABmAARBEICoI0ghsBNgIkAxALCgAEIAWDbAcgG1wEIB4J5XbKpPdhhSlnIqim28s/pap4cA7byvgYRZMG4XDogBEYWf0nve/PTfI081AtYFbq5HLL/RBrooOQg3lNKOXqoIq2OD/zAP3PzbQxKQ3kMyW6B3jYC2wNoAQDi6Jbgw94CRwoHbCddoNyOErN9Jiu5ww5RdASVKBGDTHCzHRHVQBc+ED7ZbItLuztulMpGsvefovuuAkCKLbCezAGFCCBkohASeIL2tQEuHZdPXKnUpbRfmP+Wni2+zYIAIH+MgyADGiDDqggDhCQARQEiqbemKnVer1yBPxGj64hdBgdHox0IxITGSZus5m7JE7e47N3oJcKJ9kMhAufpQ5iYHRRwiROnFj3zG1c7nA+e48m77LCmQ2a3Fzg1zGx9jBMoaWI4sqDmk/bG6dmr61r4r5tvK05/e17HMOPHz/PxEUX9/T19XS25zgVG233PuEA9uBwh/Fn5JnI6fFL439czghn9mdsZHB1ZkVeYqLFmdWWJO3lT3gxfeqzPN36vhNz79uAQIAQ/z7hMF9jiPymthBfAo/+pwlAeHU9yZWvyOHZSHQHNAmAgP/zJBIgbydAuJQzIE1gp8CMJH0HgawMDQjc1FIOR1kDuAFTIJbOgEDvPoiiPQeJZziCgnnk/sNKrtEOx2T2WDUqtR3w58tPEFuFagUQr5fIdECqxAgUSIw2INdq0ipkdiDOYVebrDbAVavdbrYx+fDRorGrHVKqBpOBZlxhs9k9ZgUtNKnQynjhYNmXQuUQZVcGb74XW41QxPUXsCTRFe9TNij/AHnynT+F1aYxGYHg9QQMcBT6X8EUAA==") format("woff2"); font-weight: 100 1000; font-stretch: 25% 200%; unicode-range: U+AC00-D7AF; }
+
+/* text: the system's own fonts read best. titles: the wide black cut */
+:lang(ru) { --text: "Archivo Variable", "Beast RU", system-ui, sans-serif; --title: var(--text); }
+:lang(zh) { --text: "Archivo Variable", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", sans-serif; --title: "Archivo Variable", "Beast ZH", "PingFang SC", "Microsoft YaHei", sans-serif; }
+:lang(ja) { --text: "Archivo Variable", "Hiragino Sans", "Yu Gothic", "Meiryo", "Noto Sans CJK JP", "Noto Sans JP", sans-serif; --title: "Archivo Variable", "Beast JA", "Hiragino Sans", "Yu Gothic", sans-serif; }
+:lang(ko) { --text: "Archivo Variable", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR", sans-serif; --title: "Archivo Variable", "Beast KO", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+body:is(:lang(ru), :lang(zh), :lang(ja), :lang(ko)) { font-family: var(--text); }
+:is(.t-hero, .t-statement, .t-title, .t-subtitle):is(:lang(ru), :lang(zh), :lang(ja), :lang(ko)) { font-family: var(--title); }
+:is(.t-hero, .t-statement, .t-title, .t-subtitle):is(:lang(zh), :lang(ja), :lang(ko)) { letter-spacing: 0; line-height: 1.16; }
+:is(.t-lead, .t-body, .t-small):is(:lang(zh), :lang(ja), :lang(ko)) { line-height: 1.75; }
+:lang(ko) { word-break: keep-all; }
+:lang(ja), :lang(zh) { line-break: strict; }
+:is(.t-statement, .t-title, .t-subtitle):not(:lang(en)) { overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 4 4; text-wrap: balance; }
+
+/* short sentences of the fall, written larger */
+.fall-line:is(:lang(zh), :lang(ja)) { font-size: clamp(54px, 8.4vw, 150px); } .fall-line:lang(ko) { font-size: clamp(44px, 7.4vw, 134px); }
+/* the first title fills the width in every language */
+:lang(fr) { --hero: 1.14; } :lang(es) { --hero: 1.2; --hero-phone: .88; } :lang(de) { --hero: .92; } :lang(pt) { --hero: 1.16; } :lang(it) { --hero: .94; } :lang(ru) { --hero: 1.2; } :lang(zh) { --hero: 1.35; --hero-phone: .9; } :lang(ja) { --hero: 1.35; } :lang(ko) { --hero: 1.2; } :lang(tr) { --hero: .95; --hero-phone: .98; }
+.t-hero:not(:lang(en)) { font-size: calc(16.6vw * var(--hero-phone, 1)); }
+@media (min-width: 768px) { .t-hero:not(:lang(en)) { font-size: min(calc(8.1vw * var(--hero, 1)), 30svh); } }
+
+/* the language screen */
+.gate { outline: none; position: fixed; inset: 0; z-index: 1000; display: none; background: #050403; color: #f3ead7; font-family: "Archivo Variable", system-ui, sans-serif; }
+html[data-gate] .gate { display: block; }
+html[data-gate="on"], html[data-gate="again"] { overflow: hidden; scrollbar-gutter: stable; }
+html[data-gate="again"] .gate { animation: gate-in .3s ease both; }
+.gate[data-phase="boot"] > * { opacity: 0; } html[data-gate="on"] .gate[data-phase="ask"] > * { animation: gate-in 1.2s ease both; }
+@keyframes gate-in { from { opacity: 0; } }
+.gate-eye, .gate-eye > * { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.gate-words { position: absolute; inset: auto 0 0; padding: 0 max(20px, 5vw) max(34px, env(safe-area-inset-bottom), 4.6svh); display: grid; justify-items: center; gap: clamp(20px, 3.4svh, 36px); text-align: center; background: linear-gradient(transparent, rgb(5 4 3 / .72) 34%, #050403 88%); padding-top: 16svh; transition: opacity .45s ease; }
+.gate[data-phase="leave"] .gate-words { opacity: 0; pointer-events: none; }
+.gate[data-phase="leave"] { pointer-events: none; } html[data-gate="leave"] .gate { animation: gate-out .45s ease both; }
+@keyframes gate-out { to { opacity: 0; } }
+.gate .gate-ask { margin: 0; color: #f3ead7; max-width: none; font-size: clamp(32px, 5.2vw, 84px); font-weight: 830; font-stretch: 122%; letter-spacing: -.03em; line-height: 1.04; text-wrap: balance; }
+.gate-ask:lang(ru) { font-family: "Archivo Variable", "Beast RU", system-ui, sans-serif; } .gate-ask:lang(zh) { font-family: "Beast ZH", sans-serif; } .gate-ask:lang(ja) { font-family: "Beast JA", sans-serif; } .gate-ask:lang(ko) { font-family: "Beast KO", sans-serif; }
+.gate-ask:is(:lang(zh), :lang(ja), :lang(ko)) { letter-spacing: 0; line-height: 1.2; }
+.gate-ask span { display: inline-block; animation: gate-lid .42s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes gate-lid { from { clip-path: ellipse(70% 0% at 50% 55%); } to { clip-path: ellipse(90% 120% at 50% 55%); } }
+.gate-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px .4em; max-width: 37em; font-size: clamp(18px, 1.75vw, 28px); }
+.gate-list a { padding: .42em .55em; color: #a89c87; font-family: "Archivo Variable", "Beast Names", system-ui, sans-serif; font-size: 1em; font-weight: 720; font-stretch: 114%; letter-spacing: -.01em; line-height: 1.2; text-decoration: none; transition: color .25s ease; }
+.gate-list a[data-on] { color: #f2b544; }
+.gate-list a:focus-visible, .gate-sound:focus-visible { outline: 2px solid #f2b544; outline-offset: -2px; border-radius: 999px; }
+.gate-sound { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; border: 0; background: none; color: #a89c87; font: 500 15px/1.2 "Archivo Variable", "PingFang SC", "Hiragino Sans", "Apple SD Gothic Neo", system-ui, sans-serif; cursor: pointer; }
+.gate-sound:hover { color: #f3ead7; }
+.gate-sound i { width: 34px; height: 18px; border-radius: 99px; border: 1.5px solid currentColor; position: relative; } .gate-sound i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 11px; height: 11px; border-radius: 50%; background: currentColor; transition: transform .25s ease; }
+.gate-sound[aria-pressed="true"] i { color: #f2b544; } .gate-sound[aria-pressed="true"] i::after { transform: translateX(16px); }
+@media (max-width: 767px) { .gate-words { gap: 16px; padding-top: 12svh; } .gate-list { display: grid; grid-template-columns: 1fr 1fr; width: 100%; max-width: 420px; } .gate-list a { padding: 12px 6px; } .gate-list { font-size: 20px; } .gate-list a:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+@media (max-height: 560px) { .gate-ask { font-size: clamp(24px, 4vw, 40px); } .gate-list { font-size: 17px; } .gate-list a { padding-block: 6px; } .gate-words { gap: 8px; } }
+@media (prefers-reduced-motion: reduce) { .gate-ask span { animation: none; } }

@@ -221,9 +221,10 @@
 /* A text link keeps its line, and still gives a finger 44px */
 @media (pointer: coarse) { .link { position: relative; } .link::after { content: ""; position: absolute; inset: -14px -4px; } }
 .logo { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; white-space: nowrap; color: var(--bone); font-size: 19px; font-weight: 800; font-stretch: 118%; letter-spacing: -0.01em; }
-/* a phone header holds the logo, the sound button with its word, and one pill: on one line */
-@media (max-width: 767px) { .header-over .logo { font-size: 17px; gap: 8px; } .header-over .pill { padding-inline: 14px; } .header-over .sound { padding-inline: 4px; gap: 6px; } }
-@media (max-width: 379px) { .header-over .logo { font-size: 15px; gap: 6px; } .header-over .pill { padding-inline: 10px; font-size: 14px; font-stretch: 100%; } .header-over .sound { font-size: 14px; } }
+.header-over .header-slim-link { color: var(--bone); }
+/* a phone header holds the logo, "Menu" and the sound button with its word, on one line: "Live accounts" is in the menu */
+@media (max-width: 767px) { .header-over .logo { font-size: 17px; gap: 8px; } .header-over .pill { display: none; } .header-over .sound { padding-inline: 4px; gap: 6px; } }
+@media (max-width: 379px) { .header-over .logo { font-size: 15px; gap: 6px; } .header-over .sound { font-size: 14px; } }
 .sr-only-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Metal title */

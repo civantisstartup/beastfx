@@ -31,7 +31,7 @@ use the editor.
 
 # Beast FX: project rules
 
-Briefs: `docs/beast-fx-brief.md` (sections 2 and 3 follow, word for word), then `docs/beast-fx-second-pass.md`, which wins where they differ. Structure: `src/AGENTS.md`.
+Briefs, in `docs/`: `beast-fx-brief.md` (sections 2 and 3 follow, word for word), then `beast-fx-second-pass.md`, then `beast-fx-third-pass.md`; the later wins. Structure: `src/AGENTS.md`.
 
 ## 2. Rules that never bend
 

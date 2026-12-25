@@ -7,6 +7,7 @@ import archivoLatin from "@fontsource-variable/archivo/files/archivo-latin-stand
 
 import appCss from "../styles.css?url";
 import { HeaderSlim } from "../components/frame/HeaderSlim";
+import { MenuHost } from "../components/frame/MenuHost";
 import { NotFound } from "../components/frame/NotFound";
 import { PageError } from "../components/frame/PageError";
 import { SmoothScroll } from "../components/frame/SmoothScroll";
@@ -82,6 +83,7 @@ function RootComponent() {
       <SoundDirector />
       <TabTitle />
       <HeaderSlim />
+      <MenuHost />
       <Outlet />
     </QueryClientProvider>
   );

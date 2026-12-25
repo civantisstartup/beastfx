@@ -1,10 +1,11 @@
 import { Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { robotOf, type RobotSlug } from "@/lib/format";
+import { holdsSlimBar, useMenu } from "@/lib/menu";
 
 import { Logo } from "./Logo";
-import { Menu } from "./Menu";
+import { MenuButton } from "./MenuButton";
 import { SoundSwitch } from "./SoundSwitch";
 
 /** The robot on screen: the chapter or page that holds the middle of the screen. My AI Gold when there is none. */
@@ -21,9 +22,7 @@ function robotOnScreen(): RobotSlug {
 export function HeaderSlim() {
   const [shown, setShown] = useState(false);
   const [slug, setSlug] = useState<RobotSlug>("my-ai-gold");
-  const [menu, setMenu] = useState<"closed" | "open" | "closing">("closed");
-  const [origin, setOrigin] = useState({ x: 50, y: 4 });
-  const button = useRef<HTMLButtonElement>(null);
+  const menu = useMenu();
 
   useEffect(() => {
     let last = window.scrollY;
@@ -48,52 +47,27 @@ export function HeaderSlim() {
     };
   }, []);
 
-  const openMenu = () => {
-    const r = button.current?.getBoundingClientRect();
-    if (r)
-      setOrigin({
-        x: ((r.left + r.width / 2) / window.innerWidth) * 100,
-        y: ((r.top + r.height / 2) / window.innerHeight) * 100,
-      });
-    setMenu("open");
-  };
-  const close = useCallback(() => setMenu((m) => (m === "open" ? "closing" : m)), []);
-  const closed = useCallback(() => setMenu("closed"), []);
-  const up = shown || menu !== "closed";
+  const up = shown || holdsSlimBar(menu);
 
   return (
-    <>
-      <header className={`header-slim ${up ? "is-up" : ""}`} inert={!up}>
-        <Logo />
-        <nav className="header-slim-nav" aria-label="Main">
-          <button
-            ref={button}
-            type="button"
-            className="header-slim-link"
-            aria-haspopup="dialog"
-            aria-expanded={menu === "open"}
-            onClick={openMenu}
-          >
-            Robots
-          </button>
-          <Link to="/live" className="header-slim-link header-slim-live">
-            Live accounts
-          </Link>
-          <SoundSwitch />
-          <a
-            className="pill pill-gold"
-            href={robotOf(slug).url}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-demo={slug}
-          >
-            Try the free demo
-          </a>
-        </nav>
-      </header>
-      {menu === "closed" ? null : (
-        <Menu state={menu} origin={origin} onClose={close} onClosed={closed} />
-      )}
-    </>
+    <header className={`header-slim ${up ? "is-up" : ""}`} inert={!up}>
+      <Logo />
+      <nav className="header-slim-nav" aria-label="Main">
+        <MenuButton from="slim" />
+        <Link to="/live" className="header-slim-link header-slim-live">
+          Live accounts
+        </Link>
+        <SoundSwitch />
+        <a
+          className="pill pill-gold"
+          href={robotOf(slug).url}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-demo={slug}
+        >
+          Try the free demo
+        </a>
+      </nav>
+    </header>
   );
 }

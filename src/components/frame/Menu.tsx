@@ -14,6 +14,8 @@ type Props = {
   state: "open" | "closing";
   /** Where the lens opens from, in % of the screen: the button. */
   origin: { x: number; y: number };
+  /** The button that opened it: the focus goes back there. */
+  back: HTMLElement | null;
   onClose: () => void;
   onClosed: () => void;
 };
@@ -25,7 +27,7 @@ const PLACES = [
 ];
 
 /** The menu: full screen, opens as a lens from its button. Escape closes it, focus stays inside, the page does not scroll. */
-export function Menu({ state, origin, onClose, onClosed }: Props) {
+export function Menu({ state, origin, back, onClose, onClosed }: Props) {
   const calm = useMotionOff();
   const root = useRef<HTMLDivElement>(null);
   const home = useRouterState({ select: (s) => s.location.pathname === "/" });
@@ -62,7 +64,6 @@ export function Menu({ state, origin, onClose, onClosed }: Props) {
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     getLenis()?.stop();
     document.documentElement.style.overflow = "hidden";
     el.querySelector<HTMLElement>("a, button")?.focus();
@@ -88,9 +89,9 @@ export function Menu({ state, origin, onClose, onClosed }: Props) {
       document.removeEventListener("keydown", onKey);
       document.documentElement.style.overflow = "";
       getLenis()?.start();
-      before?.focus();
+      back?.focus();
     };
-  }, [onClose]);
+  }, [onClose, back]);
 
   /** The eye takes the palette of a robot, and squints on the other lines. */
   const look = (world: EyePalette | null) => {
